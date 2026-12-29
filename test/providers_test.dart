@@ -72,6 +72,63 @@ void main() {
 
       expect(provider.movieDetail?.id, 2);
     });
+
+    test('an old detail call failing late keeps the reloaded movie', () async {
+      final gate = Completer<void>();
+      var calls = 0;
+      final provider = DetailProvider(
+          apiService: fakeApi((p) => p == '/movie/1' && calls++ == 0
+              ? gate.future.then((_) => null)
+              : okResponse(p)));
+
+      final first = provider.fetchAllDetails(1);
+      await provider.fetchAllDetails(1);
+      gate.complete();
+      await first;
+
+      expect(provider.hasError, isFalse);
+      expect(provider.movieDetail?.id, 1);
+    });
+
+    test('an old similar call failing late keeps the new list', () async {
+      final gate = Completer<void>();
+      var calls = 0;
+      final provider = DetailProvider(apiService: fakeApi((p) {
+        if (!p.endsWith('/similar')) return okResponse(p);
+        if (calls++ == 0) return gate.future.then((_) => null);
+        return {
+          'results': [
+            {'id': 9}
+          ]
+        };
+      }));
+
+      final first = provider.fetchAllDetails(1);
+      await provider.fetchAllDetails(1);
+      gate.complete();
+      await first;
+
+      expect(provider.similarMovies.map((m) => m.id), [9]);
+    });
+
+    test('a late similar answer for another movie is ignored', () async {
+      final gate = Completer<void>();
+      final provider = DetailProvider(
+          apiService: fakeApi((p) => p == '/movie/1/similar'
+              ? gate.future.then((_) => {
+                    'results': [
+                      {'id': 9}
+                    ]
+                  })
+              : okResponse(p)));
+
+      final first = provider.fetchAllDetails(1);
+      await provider.fetchAllDetails(2);
+      gate.complete();
+      await first;
+
+      expect(provider.similarMovies, isEmpty);
+    });
   });
 
   test('HomeProvider sets hasError on failure and clears it on retry',
