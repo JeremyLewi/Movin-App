@@ -23,13 +23,13 @@ watchlist.
    flutter run --dart-define-from-file=env.json
    ```
 
-Android builds require JDK 17.
-
 Builds need the same flag:
 
 ```sh
 flutter build apk --dart-define-from-file=env.json
 ```
+
+Android builds need JDK 17 or newer (up to 24).
 
 You can also pass `--dart-define=TMDB_TOKEN=...` directly, but the token then
 ends up in your shell history.
