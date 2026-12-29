@@ -9,24 +9,23 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Kelas ini menyediakan metode-metode untuk mengambil data film, detail akun, dan melakukan operasi lain
 /// terkait dengan data akun seperti daftar film favorit dan watchlist.
 class ApiService {
-  final Dio _dio = Dio(BaseOptions(
-    baseUrl: AppConfig.baseUrl,
-    connectTimeout: Duration(milliseconds: AppConfig.apiTimeout),
-    receiveTimeout: Duration(milliseconds: AppConfig.apiTimeout),
-    headers: {
-      'Authorization': 'Bearer ${AppConfig.token}',
-      'Content-Type': 'application/json',
-    },
-  ));
+  final Dio _dio;
 
-  /// Helper method untuk menangani request API dengan error handling.
-  ///
-  /// Metode ini menerima fungsi yang mengembalikan objek [Future<Response>],
-  /// melakukan request dan menangani kemungkinan error.
-  ///
-  /// [apiCall] adalah fungsi yang akan dipanggil untuk melakukan request API.
-  /// Mengembalikan data hasil request dalam tipe [T] jika sukses, atau null jika terjadi error.
-  Future<T?> _handleApiCall<T>(Future<Response> Function() apiCall) async {
+  /// [dio] replaces the default TMDB client, for tests.
+  ApiService({Dio? dio})
+      : _dio = dio ??
+            Dio(BaseOptions(
+              baseUrl: AppConfig.baseUrl,
+              connectTimeout: Duration(milliseconds: AppConfig.apiTimeout),
+              receiveTimeout: Duration(milliseconds: AppConfig.apiTimeout),
+              headers: {
+                'Authorization': 'Bearer ${AppConfig.token}',
+                'Content-Type': 'application/json',
+              },
+            ));
+
+  /// Sends a request and returns its data. Logs and rethrows on failure.
+  Future<T> _request<T>(Future<Response> Function() apiCall) async {
     try {
       final response = await apiCall();
       return response.data as T;
@@ -34,11 +33,20 @@ class ApiService {
       if (kDebugMode) {
         print("API Error: ${e.message}");
       }
-      return null;
+      rethrow;
     } catch (e) {
       if (kDebugMode) {
         print("Unexpected Error: $e");
       }
+      rethrow;
+    }
+  }
+
+  /// Like [_request], but returns null on failure, for callers with a fallback.
+  Future<T?> _handleApiCall<T>(Future<Response> Function() apiCall) async {
+    try {
+      return await _request<T>(apiCall);
+    } catch (e) {
       return null;
     }
   }
@@ -92,13 +100,13 @@ class ApiService {
   ///
   /// [accountId] adalah ID akun yang akan dicari.
   /// [sessionId] adalah ID sesi yang valid.
+  /// Throws if the request fails.
   Future<Map<String, dynamic>> fetchAccountDetailsById(
-      String accountId, String sessionId) async {
-    return await _handleApiCall<Map<String, dynamic>>(
-            () => _dio.get('/account/$accountId', queryParameters: {
-                  'session_id': sessionId,
-                })) ??
-        {};
+      String accountId, String sessionId) {
+    return _request<Map<String, dynamic>>(
+        () => _dio.get('/account/$accountId', queryParameters: {
+              'session_id': sessionId,
+            }));
   }
 
   /// Mengambil daftar film yang sedang tayang (Now Playing).
@@ -106,10 +114,11 @@ class ApiService {
   /// Fungsi ini mengambil daftar film yang saat ini sedang tayang di bioskop.
   ///
   /// [limit] menentukan jumlah film yang akan diambil (default: 6).
+  /// Throws if the request fails.
   Future<List<dynamic>> fetchNowPlaying({int limit = 6}) async {
-    final data = await _handleApiCall<Map<String, dynamic>>(
+    final data = await _request<Map<String, dynamic>>(
         () => _dio.get('/movie/now_playing'));
-    return data?['results']?.take(limit).toList() ?? [];
+    return data['results']?.take(limit).toList() ?? [];
   }
 
   /// Mengambil daftar film populer.
@@ -118,10 +127,11 @@ class ApiService {
   /// data yang tersedia di API.
   ///
   /// [limit] menentukan jumlah film yang akan diambil (default: 20).
+  /// Throws if the request fails.
   Future<List<dynamic>> fetchPopularMovies({int limit = 20}) async {
-    final data = await _handleApiCall<Map<String, dynamic>>(
-        () => _dio.get('/movie/popular'));
-    return data?['results']?.take(limit).toList() ?? [];
+    final data =
+        await _request<Map<String, dynamic>>(() => _dio.get('/movie/popular'));
+    return data['results']?.take(limit).toList() ?? [];
   }
 
   /// Mengambil detail film berdasarkan movieId dan mengonversinya ke model `Detail`.
@@ -130,10 +140,11 @@ class ApiService {
   /// yang diberikan dan mengonversinya ke dalam bentuk model [Detail].
   ///
   /// [movieId] adalah ID film yang akan diambil detailnya.
-  Future<Detail?> fetchMovieDetail(int movieId) async {
-    final data = await _handleApiCall<Map<String, dynamic>>(
-        () => _dio.get('/movie/$movieId'));
-    return data != null ? Detail.fromMap(data) : null;
+  /// Throws if the request fails.
+  Future<Detail> fetchMovieDetail(int movieId) async {
+    final data =
+        await _request<Map<String, dynamic>>(() => _dio.get('/movie/$movieId'));
+    return Detail.fromMap(data);
   }
 
   /// Mengambil daftar film yang mirip dengan film berdasarkan movieId dan mengonversinya ke model `Similar`.
@@ -142,11 +153,12 @@ class ApiService {
   /// Data yang diterima akan dipetakan ke dalam bentuk model [SimilarResult].
   ///
   /// [movieId] adalah ID film yang akan digunakan untuk mencari film yang mirip.
+  /// Throws if the request fails.
   Future<List<SimilarResult>> fetchSimilarMovies(int movieId) async {
-    final data = await _handleApiCall<Map<String, dynamic>>(
+    final data = await _request<Map<String, dynamic>>(
         () => _dio.get('/movie/$movieId/similar'));
 
-    if (data != null && data['results'] != null) {
+    if (data['results'] != null) {
       return List<SimilarResult>.from(
           data['results'].map((json) => SimilarResult.fromMap(json)));
     }
@@ -159,13 +171,14 @@ class ApiService {
   /// dari akun pengguna berdasarkan accountId dan sessionId yang valid.
   ///
   /// [accountId] adalah ID akun pengguna dan [sessionId] adalah ID sesi yang valid.
+  /// Throws if the request fails.
   Future<List<dynamic>> fetchFavoriteMovies(
       String accountId, String sessionId) async {
-    final data = await _handleApiCall<Map<String, dynamic>>(
+    final data = await _request<Map<String, dynamic>>(
         () => _dio.get('/account/$accountId/favorite/movies', queryParameters: {
               'session_id': sessionId,
             }));
-    return data?['results'] ?? [];
+    return data['results'] ?? [];
   }
 
   /// Mengambil daftar film dalam watchlist untuk akun tertentu.
@@ -174,13 +187,14 @@ class ApiService {
   /// akun pengguna berdasarkan accountId dan sessionId yang valid.
   ///
   /// [accountId] adalah ID akun pengguna dan [sessionId] adalah ID sesi yang valid.
+  /// Throws if the request fails.
   Future<List<dynamic>> fetchWatchlistMovies(
       String accountId, String sessionId) async {
-    final data = await _handleApiCall<Map<String, dynamic>>(() =>
+    final data = await _request<Map<String, dynamic>>(() =>
         _dio.get('/account/$accountId/watchlist/movies', queryParameters: {
           'session_id': sessionId,
         }));
-    return data?['results'] ?? [];
+    return data['results'] ?? [];
   }
 
   /// Mengambil `sessionId` dari SharedPreferences.
