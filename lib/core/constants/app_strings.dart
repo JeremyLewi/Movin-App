@@ -25,6 +25,16 @@ class AppStrings {
   /// Judul untuk daftar film populer.
   static const String popular = "Popular Movies";
 
+  // Missing token
+  /// Title shown when the app is built without a TMDB token.
+  static const String missingTokenTitle = "TMDB_TOKEN is missing";
+
+  /// How to run the app with a TMDB token.
+  static const String missingTokenMessage =
+      "Copy env.example.json to env.json, add your token, then run:\n\n"
+      "flutter run --dart-define-from-file=env.json\n\n"
+      "See README.md for details.";
+
   // Movie Details
   /// Pesan yang ditampilkan jika terjadi kesalahan saat mengambil detail film.
   static const String errorFetchingMovieDetail = "Error fetching movie detail";

@@ -1,16 +1,44 @@
-# flutter_movie_app
+# Movin App
 
-A new Flutter project.
+A Flutter movie app backed by [TMDB](https://www.themoviedb.org/): browse now
+playing and popular movies, view details, and manage your TMDB favorites and
+watchlist.
 
-## Getting Started
+## Setup
 
-This project is a starting point for a Flutter application.
+1. Get a TMDB **API Read Access Token** (the long v4 bearer token, not the v3
+   API key) from your
+   [TMDB API settings](https://www.themoviedb.org/settings/api).
+2. Create your local config file:
 
-A few resources to get you started if this is your first Flutter project:
+   ```sh
+   cp env.example.json env.json
+   ```
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+3. Put the token in `env.json` as the value of `TMDB_TOKEN`. The file is
+   git-ignored.
+4. Run the app:
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+   ```sh
+   flutter run --dart-define-from-file=env.json
+   ```
+
+Builds need the same flag:
+
+```sh
+flutter build apk --dart-define-from-file=env.json
+```
+
+You can also pass `--dart-define=TMDB_TOKEN=...` directly, but the token then
+ends up in your shell history.
+
+Note: a compile-time define keeps the token out of git, but it can still be
+extracted from a built app.
+
+## Tests
+
+```sh
+flutter test
+```
+
+Tests need no token.
