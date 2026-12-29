@@ -9,12 +9,12 @@ import 'package:flutter_movie_app/services/api_service.dart';
 class FakeAdapter implements HttpClientAdapter {
   FakeAdapter(this.handler);
 
-  Object? Function(String path) handler;
+  FutureOr<Object?> Function(String path) handler;
 
   @override
   Future<ResponseBody> fetch(RequestOptions options,
       Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
-    final body = await handler(options.path) as Object?;
+    final body = await handler(options.path);
     return ResponseBody.fromString(
       jsonEncode(body ?? {}),
       body == null ? 401 : 200,
@@ -28,7 +28,7 @@ class FakeAdapter implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
-ApiService fakeApi(Object? Function(String path) handler) =>
+ApiService fakeApi(FutureOr<Object?> Function(String path) handler) =>
     ApiService(dio: Dio()..httpClientAdapter = FakeAdapter(handler));
 
 /// Successful, mostly empty answers for every read.

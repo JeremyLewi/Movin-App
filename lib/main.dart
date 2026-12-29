@@ -15,7 +15,7 @@ import 'package:provider/provider.dart';
 /// Fungsi utama aplikasi yang menjalankan widget `MyApp`
 /// dan mengatur penyediaan state dengan menggunakan `MultiProvider`
 /// yang menyediakan beberapa provider untuk aplikasi.
-void main() {
+Future<void> main() async {
   // Without a token every TMDB request fails, so explain that instead.
   if (!AppConfig.hasToken) {
     runApp(const MaterialApp(
@@ -24,6 +24,9 @@ void main() {
     ));
     return;
   }
+
+  WidgetsFlutterBinding.ensureInitialized();
+  final hasSession = await AuthProvider.hasSavedSession();
 
   runApp(
     MultiProvider(
@@ -38,7 +41,10 @@ void main() {
             create: (_) =>
                 DetailProvider()), // Menyediakan provider untuk detail film
       ],
-      child: const MyApp(),
+      child: MyApp(
+        initialRoute:
+            hasSession ? AppStrings.mainScreenRoute : AppStrings.loginRoute,
+      ),
     ),
   );
 }
@@ -47,7 +53,9 @@ void main() {
 /// tema dan rute aplikasi serta menampilkan layar pertama.
 /// Aplikasi ini menggunakan `MaterialApp` dengan tema dan rute terstruktur.
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  const MyApp({super.key, this.initialRoute = AppStrings.loginRoute});
+
+  final String initialRoute;
 
   @override
   Widget build(BuildContext context) {
@@ -62,7 +70,7 @@ class MyApp extends StatelessWidget {
             .blackColors, // Mengatur latar belakang scaffold dengan warna gelap
       ),
       debugShowCheckedModeBanner: false, // Menonaktifkan banner debug
-      initialRoute: '/login', // Menentukan rute awal aplikasi
+      initialRoute: initialRoute, // Menentukan rute awal aplikasi
       routes: {
         AppStrings.loginRoute: (context) =>
             const LoginScreen(), // Rute menuju halaman login
