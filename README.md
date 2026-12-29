@@ -23,6 +23,8 @@ watchlist.
    flutter run --dart-define-from-file=env.json
    ```
 
+Android builds require JDK 17.
+
 Builds need the same flag:
 
 ```sh
