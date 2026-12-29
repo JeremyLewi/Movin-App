@@ -6,6 +6,7 @@ import 'package:flutter_movie_app/core/utils/color_style.dart';
 import 'package:flutter_movie_app/core/utils/text_style.dart';
 import 'package:flutter_movie_app/providers/home_provider.dart';
 import 'package:flutter_movie_app/ui/screens/detail_screen.dart';
+import 'package:flutter_movie_app/ui/widgets/error_view.dart';
 import 'package:flutter_movie_app/ui/widgets/movie_card.dart';
 import 'package:flutter_movie_app/ui/widgets/movie_carousel.dart';
 import 'package:provider/provider.dart';
@@ -80,6 +81,13 @@ class _HomeScreenState extends State<HomeScreen> {
         builder: (context, provider, child) {
           if (provider.isLoading) {
             return const Center(child: CircularProgressIndicator());
+          }
+          if (provider.hasError) {
+            return ErrorView(
+              message: AppStrings.errorFetchingMovies,
+              onRetry: provider.fetchAllMoviesAndLists,
+              offerLogin: true,
+            );
           }
 
           return SingleChildScrollView(

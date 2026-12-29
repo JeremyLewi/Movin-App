@@ -6,12 +6,19 @@ import 'package:flutter_movie_app/models/similar_model.dart';
 /// Kelas `DetailProvider` mengelola state terkait dengan detail film yang ditampilkan dalam aplikasi.
 /// Kelas ini bertugas untuk mengambil data detail film dan film yang mirip, serta mengelola status loading dan error.
 class DetailProvider with ChangeNotifier {
-  final ApiService _apiService = ApiService();
+  final ApiService _apiService;
 
+  DetailProvider({ApiService? apiService})
+      : _apiService = apiService ?? ApiService();
+
+  int? _movieId;
   Detail? _movieDetail;
   List<SimilarResult> _similarMovies = [];
   bool _isLoading = false;
   bool _hasError = false;
+
+  /// The movie that the current state belongs to.
+  int? get movieId => _movieId;
 
   /// Mendapatkan detail film yang telah diambil.
   ///
@@ -39,13 +46,20 @@ class DetailProvider with ChangeNotifier {
   /// Menyimpan hasilnya dalam [_movieDetail]. Jika terjadi error, status [_hasError] akan diset menjadi `true`.
   /// Status [_isLoading] akan diset menjadi `true` selama pengambilan data, dan `false` setelahnya.
   Future<void> fetchMovieDetail(int movieId) async {
+    _movieId = movieId;
+    _movieDetail = null;
+    _similarMovies = [];
     _isLoading = true;
     _hasError = false;
     notifyListeners();
 
     try {
-      _movieDetail = await _apiService.fetchMovieDetail(movieId);
+      final detail = await _apiService.fetchMovieDetail(movieId);
+      // A newer fetch for another movie owns the state now.
+      if (movieId != _movieId) return;
+      _movieDetail = detail;
     } catch (e) {
+      if (movieId != _movieId) return;
       _hasError = true;
     }
 
@@ -59,16 +73,14 @@ class DetailProvider with ChangeNotifier {
   /// Menyimpan daftar film tersebut dalam [_similarMovies]. Jika terjadi error,
   /// [_similarMovies] akan diset menjadi list kosong.
   Future<void> fetchSimilarMovies(int movieId) async {
+    List<SimilarResult> movies;
     try {
-      List<SimilarResult> movies =
-          await _apiService.fetchSimilarMovies(movieId);
-
-      if (movies.isNotEmpty) {
-        _similarMovies = movies;
-      } else {}
+      movies = await _apiService.fetchSimilarMovies(movieId);
     } catch (e) {
-      _similarMovies = [];
+      movies = [];
     }
+    if (movieId != _movieId) return;
+    _similarMovies = movies;
     notifyListeners(); // Pastikan notifyListeners() dipanggil untuk memperbarui UI
   }
 
