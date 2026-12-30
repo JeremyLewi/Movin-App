@@ -9,13 +9,17 @@ import '../services/api_service.dart';
 /// film populer, serta daftar film favorit dan watchlist pengguna. Kelas ini juga mengelola status
 /// pemuatan data dan melakukan pemanggilan API untuk memperbarui daftar film yang relevan.
 class HomeProvider with ChangeNotifier {
-  final ApiService _apiService = ApiService();
+  final ApiService _apiService;
+
+  HomeProvider({ApiService? apiService})
+      : _apiService = apiService ?? ApiService();
 
   List<NowPlayingResult> _nowPlayingMovies = [];
   List<PopularResult> _popularMovies = [];
   List<dynamic> _favoriteMovies = [];
   List<dynamic> _watchlistMovies = [];
   bool _isLoading = false;
+  bool _hasError = false;
 
   /// Mendapatkan daftar film yang sedang tayang.
   ///
@@ -42,6 +46,9 @@ class HomeProvider with ChangeNotifier {
   /// Mengembalikan nilai boolean yang menunjukkan apakah data sedang dimuat.
   bool get isLoading => _isLoading;
 
+  /// Whether the last [fetchAllMoviesAndLists] failed.
+  bool get hasError => _hasError;
+
   /// Mengambil semua data film dan daftar pengguna sekaligus.
   ///
   /// Fungsi ini mengambil data film yang sedang tayang, film populer, serta daftar film favorit dan watchlist
@@ -52,6 +59,7 @@ class HomeProvider with ChangeNotifier {
     final sessionId = prefs.getString('session_id');
     final accountId = prefs.getString('account_id');
     _isLoading = true;
+    _hasError = false;
     notifyListeners();
 
     try {
@@ -69,8 +77,9 @@ class HomeProvider with ChangeNotifier {
           popularResponse.map((json) => PopularResult.fromMap(json)).toList();
       _favoriteMovies = favoriteMoviesResponse;
       _watchlistMovies = watchlistMoviesResponse;
-      // ignore: empty_catches
-    } catch (e) {}
+    } catch (e) {
+      _hasError = true;
+    }
 
     _isLoading = false;
     notifyListeners();

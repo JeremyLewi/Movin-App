@@ -4,6 +4,7 @@ import 'package:flutter_movie_app/config/app_config.dart';
 import 'package:flutter_movie_app/core/constants/app_strings.dart';
 import 'package:flutter_movie_app/core/utils/color_style.dart';
 import 'package:flutter_movie_app/services/api_service.dart';
+import 'package:flutter_movie_app/ui/widgets/error_view.dart';
 import 'package:flutter_movie_app/ui/widgets/movie_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -11,14 +12,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// daftar film favorit, dan daftar film yang ada di watchlist.
 /// Menggunakan [ApiService] untuk mengambil data terkait akun dan film.
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  /// Replaces the default client, for tests.
+  final ApiService? apiService;
+
+  const ProfileScreen({super.key, this.apiService});
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  final ApiService _apiService = ApiService();
+  late final ApiService _apiService = widget.apiService ?? ApiService();
   Future<Map<String, dynamic>>? _profileDataFuture;
 
   @override
@@ -70,11 +74,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
           if (snapshot.hasError ||
               !snapshot.hasData ||
               snapshot.data!.isEmpty) {
-            return const Center(
-              child: Text(
-                AppStrings.errorFetchingProfile,
-                style: TextStyle(color: Colors.white),
-              ),
+            return ErrorView(
+              message: AppStrings.errorFetchingProfile,
+              onRetry: () => setState(() {
+                _profileDataFuture = _fetchProfileData();
+              }),
+              offerLogin: true,
             );
           }
 

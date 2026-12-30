@@ -25,6 +25,13 @@ class AppStrings {
   /// Judul untuk daftar film populer.
   static const String popular = "Popular Movies";
 
+  // Error states
+  /// Button that repeats a failed request.
+  static const String retry = "Retry";
+
+  /// Button that leaves an error screen for the login screen.
+  static const String logInAgain = "Log in again";
+
   // Missing token
   /// Title shown when the app is built without a TMDB token.
   static const String missingTokenTitle = "TMDB_TOKEN is missing";
@@ -79,7 +86,7 @@ class AppStrings {
   static const String profileTitle = "Profile";
 
   /// Pesan yang ditampilkan jika terjadi kesalahan saat mengambil data profil.
-  static const String errorFetchingProfile = "Error mengambil data profil";
+  static const String errorFetchingProfile = "Error fetching profile";
 
   /// Judul untuk daftar film favorit pengguna.
   static const String favoriteMoviesTitle = "Favorite Movies";

@@ -12,10 +12,20 @@ import 'package:url_launcher/url_launcher.dart';
 /// Selain itu, kelas ini juga menyimpan sessionId dan accountId di SharedPreferences
 /// untuk digunakan di aplikasi selanjutnya.
 class AuthProvider with ChangeNotifier {
-  final ApiService _apiService = ApiService();
+  final ApiService _apiService;
+
+  AuthProvider({ApiService? apiService})
+      : _apiService = apiService ?? ApiService();
 
   String? _sessionId;
   String? _accountId;
+
+  /// Whether a login is stored. Home and profile need both ids.
+  static Future<bool> hasSavedSession() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString('session_id') != null &&
+        prefs.getString('account_id') != null;
+  }
 
   /// Mendapatkan sessionId saat ini.
   String? get sessionId => _sessionId;
@@ -87,18 +97,19 @@ class AuthProvider with ChangeNotifier {
   /// Fungsi ini dipanggil setelah sesi berhasil dibuat, mengambil detail akun
   /// menggunakan sessionId, dan menyimpan sessionId serta accountId di SharedPreferences.
   /// Fungsi ini juga memberitahukan listener dengan `notifyListeners()` untuk memperbarui UI.
+  /// Saves nothing and returns `false` if the account id cannot be fetched.
   Future<bool> _handleSuccessfulSession() async {
     final accountResponse = await _apiService.fetchAccountDetails(_sessionId!);
 
-    if (accountResponse.isNotEmpty && accountResponse['id'] != null) {
-      _accountId = accountResponse['id'].toString();
+    if (accountResponse['id'] == null) {
+      await _closeBrowser();
+      return false;
     }
+    _accountId = accountResponse['id'].toString();
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('session_id', _sessionId!);
-    if (_accountId != null) {
-      await prefs.setString('account_id', _accountId!);
-    }
+    await prefs.setString('account_id', _accountId!);
 
     notifyListeners();
     await _closeBrowser();

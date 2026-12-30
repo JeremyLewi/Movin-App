@@ -4,6 +4,7 @@ import 'package:flutter_movie_app/config/app_config.dart';
 import 'package:flutter_movie_app/core/constants/app_strings.dart';
 import 'package:flutter_movie_app/core/utils/color_style.dart';
 import 'package:flutter_movie_app/providers/detail_provider.dart';
+import 'package:flutter_movie_app/ui/widgets/error_view.dart';
 import 'package:flutter_movie_app/ui/widgets/movie_card.dart';
 import 'package:provider/provider.dart';
 
@@ -37,6 +38,9 @@ class _DetailScreenState extends State<DetailScreen> {
   Widget build(BuildContext context) {
     final detailProvider = Provider.of<DetailProvider>(context);
 
+    // Until this screen's fetch starts, the provider holds another movie.
+    final isCurrent = detailProvider.movieId == widget.movieId;
+
     return Scaffold(
       backgroundColor: ColorStyles.blackColors,
       appBar: AppBar(
@@ -47,15 +51,15 @@ class _DetailScreenState extends State<DetailScreen> {
           onPressed: () => Navigator.pop(context),
         ),
       ),
-      body: detailProvider.isLoading
-          ? const Center(
-              child:
-                  CircularProgressIndicator()) // Menampilkan indikator loading
-          : detailProvider.hasError
+      body: isCurrent && detailProvider.hasError
+          ? ErrorView(
+              message: AppStrings.errorFetchingMovieDetail,
+              onRetry: () => detailProvider.fetchAllDetails(widget.movieId),
+            ) // Menampilkan pesan error
+          : !isCurrent || detailProvider.movieDetail == null
               ? const Center(
-                  child: Text(AppStrings.errorFetchingMovieDetail,
-                      style: TextStyle(
-                          color: Colors.white))) // Menampilkan pesan error
+                  child:
+                      CircularProgressIndicator()) // Menampilkan indikator loading
               : _buildMovieDetails(detailProvider), // Menampilkan detail film
     );
   }
