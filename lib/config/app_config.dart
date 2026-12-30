@@ -41,8 +41,12 @@ class AppConfig {
   ///
   /// Digunakan untuk autentikasi saat melakukan permintaan ke API TMDB.
   /// Token ini diberikan oleh TMDB setelah registrasi di akun Developer mereka.
-  static const String token =
-      "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiJhM2I1ZjUwYTE5NjRiMjBhZjcyNTQxYWM0Y2Y3ZjBmMCIsIm5iZiI6MTY2NzUwMDA0MC43OTAwMDAyLCJzdWIiOiI2MzY0MDgwODBjM2VjODAwOTBiNjg4MWQiLCJzY29wZXMiOlsiYXBpX3JlYWQiXSwidmVyc2lvbiI6MX0.UNDeT6fT-MEgv1BG3DqMFPEHQtMfZtoFFpAOWkXmKTY";
+  ///
+  /// Supplied at build time with `--dart-define`; see README. Empty if missing.
+  static const String token = String.fromEnvironment('TMDB_TOKEN');
+
+  /// Whether a TMDB token was supplied at build time.
+  static bool get hasToken => token.isNotEmpty;
 
   /// Timeout untuk request API (dalam milidetik)
   ///

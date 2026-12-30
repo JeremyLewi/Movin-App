@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_movie_app/config/app_config.dart';
 import 'package:flutter_movie_app/core/constants/app_strings.dart';
 import 'package:flutter_movie_app/core/utils/color_style.dart';
 import 'package:flutter_movie_app/providers/auth_provider.dart';
@@ -7,6 +8,7 @@ import 'package:flutter_movie_app/providers/home_provider.dart';
 import 'package:flutter_movie_app/ui/screens/home_screen.dart';
 import 'package:flutter_movie_app/ui/screens/login_screen.dart';
 import 'package:flutter_movie_app/ui/screens/main_screen.dart';
+import 'package:flutter_movie_app/ui/screens/missing_token_screen.dart';
 import 'package:flutter_movie_app/ui/screens/profile_screen.dart';
 import 'package:provider/provider.dart';
 
@@ -14,6 +16,15 @@ import 'package:provider/provider.dart';
 /// dan mengatur penyediaan state dengan menggunakan `MultiProvider`
 /// yang menyediakan beberapa provider untuk aplikasi.
 void main() {
+  // Without a token every TMDB request fails, so explain that instead.
+  if (!AppConfig.hasToken) {
+    runApp(const MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: MissingTokenScreen(),
+    ));
+    return;
+  }
+
   runApp(
     MultiProvider(
       providers: [
