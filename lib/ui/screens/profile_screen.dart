@@ -1,8 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_movie_app/config/app_config.dart';
+import 'package:flutter_movie_app/core/config/app_config.dart';
 import 'package:flutter_movie_app/core/constants/app_strings.dart';
-import 'package:flutter_movie_app/core/utils/color_style.dart';
+import 'package:flutter_movie_app/core/theme/color_style.dart';
 import 'package:flutter_movie_app/services/api_service.dart';
 import 'package:flutter_movie_app/ui/widgets/error_view.dart';
 import 'package:flutter_movie_app/ui/widgets/movie_card.dart';

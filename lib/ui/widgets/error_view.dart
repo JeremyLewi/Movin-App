@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_movie_app/core/constants/app_routes.dart';
 import 'package:flutter_movie_app/core/constants/app_strings.dart';
 
 /// Centered error message with a Retry button and an optional second button.
@@ -37,7 +38,7 @@ class ErrorView extends StatelessWidget {
             if (offerLogin)
               TextButton(
                 onPressed: () => Navigator.pushNamedAndRemoveUntil(
-                    context, AppStrings.loginRoute, (_) => false),
+                    context, AppRoutes.login, (_) => false),
                 child: const Text(AppStrings.logInAgain),
               ),
           ],

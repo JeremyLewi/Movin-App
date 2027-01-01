@@ -11,9 +11,13 @@ class FakeAdapter implements HttpClientAdapter {
 
   FutureOr<Object?> Function(String path) handler;
 
+  /// Every request received, for tests that check what was sent.
+  final requests = <RequestOptions>[];
+
   @override
   Future<ResponseBody> fetch(RequestOptions options,
       Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+    requests.add(options);
     final body = await handler(options.path);
     return ResponseBody.fromString(
       jsonEncode(body ?? {}),
@@ -29,7 +33,11 @@ class FakeAdapter implements HttpClientAdapter {
 }
 
 ApiService fakeApi(FutureOr<Object?> Function(String path) handler) =>
-    ApiService(dio: Dio()..httpClientAdapter = FakeAdapter(handler));
+    apiFor(FakeAdapter(handler));
+
+/// An [ApiService] on [adapter], to inspect [FakeAdapter.requests] later.
+ApiService apiFor(FakeAdapter adapter) =>
+    ApiService(dio: Dio()..httpClientAdapter = adapter);
 
 /// Successful, mostly empty answers for every read.
 Object? okResponse(String path) {

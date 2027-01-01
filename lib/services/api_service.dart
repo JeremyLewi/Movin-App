@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_movie_app/config/app_config.dart';
+import 'package:flutter_movie_app/core/config/app_config.dart';
 import 'package:flutter_movie_app/models/detail_model.dart';
 import 'package:flutter_movie_app/models/similar_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -147,7 +147,7 @@ class ApiService {
     return Detail.fromMap(data);
   }
 
-  /// Mengambil daftar film yang mirip dengan film berdasarkan movieId dan mengonversinya ke model `Similar`.
+  /// Mengambil daftar film yang mirip dengan film berdasarkan movieId dan mengonversinya ke model `SimilarResult`.
   ///
   /// Fungsi ini digunakan untuk mengambil film-film yang mirip berdasarkan ID film yang diberikan.
   /// Data yang diterima akan dipetakan ke dalam bentuk model [SimilarResult].

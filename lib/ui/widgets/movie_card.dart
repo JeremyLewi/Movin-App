@@ -2,8 +2,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_movie_app/core/constants/app_strings.dart';
 import 'package:flutter_movie_app/services/api_service.dart';
-import 'package:flutter_movie_app/core/utils/color_style.dart';
-import 'package:flutter_movie_app/core/utils/text_style.dart';
+import 'package:flutter_movie_app/core/theme/color_style.dart';
+import 'package:flutter_movie_app/core/theme/text_style.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 /// Widget `MovieCard` digunakan untuk menampilkan informasi tentang sebuah film,
@@ -18,6 +18,9 @@ class MovieCard extends StatefulWidget {
   final double? height; // Tinggi dari widget, jika diperlukan
   final double? width; // Lebar dari widget, jika diperlukan
 
+  /// Replaces the default client, for tests.
+  final ApiService? apiService;
+
   const MovieCard({
     super.key,
     required this.movieId,
@@ -27,6 +30,7 @@ class MovieCard extends StatefulWidget {
     required this.rating,
     this.height,
     this.width,
+    this.apiService,
   });
 
   @override
@@ -40,7 +44,7 @@ class _MovieCardState extends State<MovieCard> {
   @override
   void initState() {
     super.initState();
-    final apiService = ApiService();
+    final apiService = widget.apiService ?? ApiService();
 
     // Mengecek apakah film sudah ada di daftar favorit
     apiService.isFavoriteMovie(widget.movieId).then((isFavorite) {
@@ -138,7 +142,7 @@ class _MovieCardState extends State<MovieCard> {
               // Menu untuk menambah film ke watchlist atau favorit
               PopupMenuButton<int>(
                 onSelected: (value) async {
-                  final apiService = ApiService();
+                  final apiService = widget.apiService ?? ApiService();
                   if (value == 0) {
                     // Jika opsi watchlist dipilih
                     if (!_isWatchlist) {
