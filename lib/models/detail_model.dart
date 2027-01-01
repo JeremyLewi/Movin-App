@@ -1,13 +1,3 @@
-// To parse this JSON data, do
-//
-//     final detail = detailFromMap(jsonString);
-
-import 'dart:convert';
-
-Detail detailFromMap(String str) => Detail.fromMap(json.decode(str));
-
-String detailToMap(Detail data) => json.encode(data.toMap());
-
 class Detail {
   bool? adult;
   String? backdropPath;
@@ -110,46 +100,6 @@ class Detail {
         voteAverage: json["vote_average"]?.toDouble(),
         voteCount: json["vote_count"],
       );
-
-  Map<String, dynamic> toMap() => {
-        "adult": adult,
-        "backdrop_path": backdropPath,
-        "belongs_to_collection": belongsToCollection?.toMap(),
-        "budget": budget,
-        "genres": genres == null
-            ? []
-            : List<dynamic>.from(genres!.map((x) => x.toMap())),
-        "homepage": homepage,
-        "id": id,
-        "imdb_id": imdbId,
-        "origin_country": originCountry == null
-            ? []
-            : List<dynamic>.from(originCountry!.map((x) => x)),
-        "original_language": originalLanguage,
-        "original_title": originalTitle,
-        "overview": overview,
-        "popularity": popularity,
-        "poster_path": posterPath,
-        "production_companies": productionCompanies == null
-            ? []
-            : List<dynamic>.from(productionCompanies!.map((x) => x.toMap())),
-        "production_countries": productionCountries == null
-            ? []
-            : List<dynamic>.from(productionCountries!.map((x) => x.toMap())),
-        "release_date":
-            "${releaseDate!.year.toString().padLeft(4, '0')}-${releaseDate!.month.toString().padLeft(2, '0')}-${releaseDate!.day.toString().padLeft(2, '0')}",
-        "revenue": revenue,
-        "runtime": runtime,
-        "spoken_languages": spokenLanguages == null
-            ? []
-            : List<dynamic>.from(spokenLanguages!.map((x) => x.toMap())),
-        "status": status,
-        "tagline": tagline,
-        "title": title,
-        "video": video,
-        "vote_average": voteAverage,
-        "vote_count": voteCount,
-      };
 }
 
 class BelongsToCollection {
@@ -172,13 +122,6 @@ class BelongsToCollection {
         posterPath: json["poster_path"],
         backdropPath: json["backdrop_path"],
       );
-
-  Map<String, dynamic> toMap() => {
-        "id": id,
-        "name": name,
-        "poster_path": posterPath,
-        "backdrop_path": backdropPath,
-      };
 }
 
 class Genre {
@@ -194,11 +137,6 @@ class Genre {
         id: json["id"],
         name: json["name"],
       );
-
-  Map<String, dynamic> toMap() => {
-        "id": id,
-        "name": name,
-      };
 }
 
 class ProductionCompany {
@@ -221,13 +159,6 @@ class ProductionCompany {
         name: json["name"],
         originCountry: json["origin_country"],
       );
-
-  Map<String, dynamic> toMap() => {
-        "id": id,
-        "logo_path": logoPath,
-        "name": name,
-        "origin_country": originCountry,
-      };
 }
 
 class ProductionCountry {
@@ -244,11 +175,6 @@ class ProductionCountry {
         iso31661: json["iso_3166_1"],
         name: json["name"],
       );
-
-  Map<String, dynamic> toMap() => {
-        "iso_3166_1": iso31661,
-        "name": name,
-      };
 }
 
 class SpokenLanguage {
@@ -267,10 +193,4 @@ class SpokenLanguage {
         iso6391: json["iso_639_1"],
         name: json["name"],
       );
-
-  Map<String, dynamic> toMap() => {
-        "english_name": englishName,
-        "iso_639_1": iso6391,
-        "name": name,
-      };
 }

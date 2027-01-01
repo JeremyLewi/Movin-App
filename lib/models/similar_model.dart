@@ -1,52 +1,3 @@
-// To parse this JSON data, do
-//
-//     final similar = similarFromMap(jsonString);
-
-import 'dart:convert';
-
-Similar similarFromMap(String str) => Similar.fromMap(json.decode(str));
-
-String similarToMap(Similar data) => json.encode(data.toMap());
-
-class Similar {
-  int? page;
-  List<SimilarResult>? results;
-  int? totalPages;
-  int? totalResults;
-
-  Similar({
-    this.page,
-    this.results,
-    this.totalPages,
-    this.totalResults,
-  });
-
-  // Method for parsing the data from a Map (usually from API response)
-  factory Similar.fromMap(Map<String, dynamic> json) {
-    return Similar(
-      page: json["page"],
-      results: json["results"] == null
-          ? []
-          : List<SimilarResult>.from(
-              json["results"]!.map((x) => SimilarResult.fromMap(x))),
-      totalPages: json["total_pages"],
-      totalResults: json["total_results"],
-    );
-  }
-
-  // Method to convert object back into a Map
-  Map<String, dynamic> toMap() {
-    return {
-      "page": page,
-      "results": results == null
-          ? []
-          : List<dynamic>.from(results!.map((x) => x.toMap())),
-      "total_pages": totalPages,
-      "total_results": totalResults,
-    };
-  }
-}
-
 class SimilarResult {
   bool? adult;
   String? backdropPath;
@@ -109,28 +60,5 @@ class SimilarResult {
       voteAverage: json["vote_average"]?.toDouble(),
       voteCount: json["vote_count"],
     );
-  }
-
-  // Method to convert object back into a Map
-  Map<String, dynamic> toMap() {
-    return {
-      "adult": adult,
-      "backdrop_path": backdropPath,
-      "genre_ids":
-          genreIds == null ? [] : List<dynamic>.from(genreIds!.map((x) => x)),
-      "id": id,
-      "original_language": originalLanguage,
-      "original_title": originalTitle,
-      "overview": overview,
-      "popularity": popularity,
-      "poster_path": posterPath,
-      "release_date": releaseDate != null
-          ? "${releaseDate!.year.toString().padLeft(4, '0')}-${releaseDate!.month.toString().padLeft(2, '0')}-${releaseDate!.day.toString().padLeft(2, '0')}"
-          : null,
-      "title": title,
-      "video": video,
-      "vote_average": voteAverage,
-      "vote_count": voteCount,
-    };
   }
 }
