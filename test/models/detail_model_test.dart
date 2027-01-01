@@ -86,4 +86,13 @@ void main() {
       expect(detail.spokenLanguages, isEmpty);
     }
   });
+
+  test('Detail has no date for an empty or invalid one', () {
+    for (final date in ['', 'soon']) {
+      final detail = Detail.fromMap({...movieJson, 'release_date': date});
+
+      expect(detail.releaseDate, isNull, reason: '"$date"');
+      expect(detail.title, 'Fight Club');
+    }
+  });
 }
