@@ -246,12 +246,17 @@ class _MovieCarouselState extends State<MovieCarousel> {
                                       crossAxisAlignment:
                                           CrossAxisAlignment.center,
                                       children: [
-                                        Text(
-                                            movie.releaseDate != null
-                                                ? movie.releaseDate!.year
-                                                    .toString()
-                                                : AppStrings.unknownReleaseDate,
-                                            style: TextStyles.subTitleText),
+                                        Flexible(
+                                          child: Text(
+                                              movie.releaseDate != null
+                                                  ? movie.releaseDate!.year
+                                                      .toString()
+                                                  : AppStrings
+                                                      .unknownReleaseDate,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyles.subTitleText),
+                                        ),
                                         const SizedBox(width: 8),
                                         Text('•',
                                             style: TextStyles.subTitleText),

@@ -132,4 +132,18 @@ void main() {
       await remove(tester);
     });
   }
+
+  testWidgets('a movie without a date fits on a narrow phone', (tester) async {
+    tester.view
+      ..devicePixelRatio = 1
+      ..physicalSize = const Size(360, 800);
+    addTearDown(tester.view.reset);
+
+    await pumpCarousel(tester, first: {...movieJson, 'release_date': ''});
+
+    expect(find.text('Fight Club'), findsOneWidget);
+    expect(find.text(AppStrings.unknownReleaseDate), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await remove(tester);
+  });
 }
