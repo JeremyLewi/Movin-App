@@ -202,7 +202,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 final movie = movies[index];
                 final movieId = movie['id'];
                 final title = movie['title'] ?? "No Title";
-                final year = (movie['release_date'] ?? "N/A").substring(0, 4);
+                final releaseDate = movie['release_date'] ?? "";
+                final year = releaseDate.length >= 4
+                    ? releaseDate.substring(0, 4)
+                    : "N/A";
                 final posterPath = movie['poster_path'];
                 final posterUrl = posterPath != null
                     ? "${AppConfig.imageBaseUrl}${AppConfig.imageSizeSmall}$posterPath"
