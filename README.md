@@ -43,4 +43,4 @@ extracted from a built app.
 flutter test
 ```
 
-Tests need no token.
+Tests need no token. CI runs `flutter analyze` and `flutter test` on every pull request and on pushes to `develop`.
