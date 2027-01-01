@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/fake_adapter.dart';
+import '../../helpers/movie_json.dart';
 import '../../helpers/widget_helpers.dart';
 
 void main() {
@@ -44,4 +45,37 @@ void main() {
     expect(
         tester.state<NavigatorState>(find.byType(Navigator)).canPop(), isFalse);
   });
+
+  for (final (field, fallback) in [
+    ('title', 'No Title'),
+    ('release_date', 'Unknown'),
+    ('vote_average', '0.0'),
+  ]) {
+    testWidgets('a popular movie with a null $field shows a fallback',
+        (tester) async {
+      useTallSurface(tester);
+      await tester.pumpWidget(build((path) => switch (path) {
+            '/movie/popular' => {
+                'results': [
+                  {
+                    ...movieJson,
+                    'title': 'Incomplete',
+                    'release_date': '2001-01-01',
+                    'vote_average': 5.5,
+                    field: null,
+                  },
+                  {...movieJson, 'id': 551},
+                ]
+              },
+            _ => {'results': []},
+          }));
+      await settle(tester);
+
+      expect(find.text(fallback), findsOneWidget);
+      expect(find.text('Fight Club'), findsOneWidget);
+      expect(find.text('1999'), findsOneWidget);
+      expect(find.text('8.4'), findsOneWidget);
+      await removeScreen(tester);
+    });
+  }
 }

@@ -134,9 +134,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                 child: MovieCard(
                                   imageUrl:
                                       "${AppConfig.imageBaseUrl}${AppConfig.imageSizeMedium}${movie.posterPath}",
-                                  title: movie.title!,
-                                  year: movie.releaseDate!.year.toString(),
-                                  rating: movie.voteAverage!,
+                                  title: movie.title ?? 'No Title',
+                                  year: movie.releaseDate?.year.toString() ??
+                                      'Unknown',
+                                  rating: movie.voteAverage ?? 0.0,
                                   height: 220,
                                   width: 170,
                                   movieId: movie.id!,
