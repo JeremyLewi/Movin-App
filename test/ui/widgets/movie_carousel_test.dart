@@ -20,12 +20,13 @@ void main() {
       {'session_id': 's', 'account_id': '1'}));
 
   /// Shows a loaded carousel of two movies.
-  Future<FakeAdapter> pumpCarousel(WidgetTester tester) async {
+  Future<FakeAdapter> pumpCarousel(WidgetTester tester,
+      {Map<String, dynamic> first = movieJson}) async {
     ignoreNetworkImageErrors();
     final adapter = FakeAdapter((path) => switch (path) {
           '/movie/now_playing' => {
               'results': [
-                movieJson,
+                first,
                 {...movieJson, 'id': 551, 'title': 'Second'},
               ]
             },
@@ -117,4 +118,18 @@ void main() {
     expect(pages.page, 1);
     await remove(tester);
   });
+
+  for (final (field, title) in [
+    ('poster_path', 'Fight Club'),
+    ('title', 'No Title'),
+  ]) {
+    testWidgets('a movie with a null $field does not break the carousel',
+        (tester) async {
+      await pumpCarousel(tester, first: {...movieJson, field: null});
+
+      expect(find.text(title), findsOneWidget);
+      expect(find.text('Second'), findsOneWidget);
+      await remove(tester);
+    });
+  }
 }
