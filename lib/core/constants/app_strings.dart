@@ -105,19 +105,6 @@ class AppStrings {
   /// URL dasar untuk autentikasi pengguna melalui TMDB.
   static const String authUrlBase = "https://www.themoviedb.org/authenticate/";
 
-  // Routes
-  /// Rute untuk layar login.
-  static const String loginRoute = "/login";
-
-  /// Rute untuk layar utama aplikasi.
-  static const String mainScreenRoute = "/main";
-
-  /// Rute untuk layar home.
-  static const String homeRoute = "/home";
-
-  /// Rute untuk layar profil pengguna.
-  static const String profileRoute = "/profile";
-
   // Image assets
   /// Lokasi file logo aplikasi yang digunakan dalam aplikasi.
   static const String logo = 'assets/images/logo.png';

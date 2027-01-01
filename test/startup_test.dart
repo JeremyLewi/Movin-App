@@ -1,7 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_movie_app/app.dart';
 import 'package:flutter_movie_app/core/config/app_config.dart';
+import 'package:flutter_movie_app/core/constants/app_routes.dart';
 import 'package:flutter_movie_app/core/constants/app_strings.dart';
 import 'package:flutter_movie_app/main.dart' as app;
 import 'package:flutter_movie_app/providers/auth_provider.dart';
@@ -52,7 +54,7 @@ void main() {
           ChangeNotifierProvider(create: (_) => HomeProvider()),
           ChangeNotifierProvider(create: (_) => DetailProvider()),
         ],
-        child: const app.MyApp(),
+        child: const MyApp(),
       ),
     );
 
@@ -68,7 +70,7 @@ void main() {
         ChangeNotifierProvider(create: (_) => HomeProvider()),
         ChangeNotifierProvider(create: (_) => DetailProvider()),
       ],
-      child: const app.MyApp(initialRoute: AppStrings.mainScreenRoute),
+      child: const MyApp(initialRoute: AppRoutes.main),
     ));
     await tester.pump();
 

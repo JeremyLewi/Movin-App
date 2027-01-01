@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_movie_app/core/constants/app_strings.dart';
+import 'package:flutter_movie_app/core/constants/app_routes.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const loginMarker = 'login route';
@@ -7,7 +7,7 @@ const loginMarker = 'login route';
 /// [screen] with a stand-in for the login route.
 Widget screenApp(Widget screen) => MaterialApp(
       home: screen,
-      routes: {AppStrings.loginRoute: (_) => const Text(loginMarker)},
+      routes: {AppRoutes.login: (_) => const Text(loginMarker)},
     );
 
 /// Lets the fake requests finish. pumpAndSettle would hang on spinners and on
