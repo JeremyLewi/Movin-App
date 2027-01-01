@@ -42,6 +42,8 @@ void main() {
 
     expect(detail.id, 550);
     expect(detail.title, 'Fight Club');
+    expect(detail.posterPath, '/poster.jpg');
+    expect(detail.overview, 'An office worker meets a soap maker.');
     expect(detail.releaseDate, DateTime(1999, 10, 15));
     expect(detail.popularity, 61.0);
     expect(detail.voteAverage, 8.4);

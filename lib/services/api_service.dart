@@ -147,7 +147,7 @@ class ApiService {
     return Detail.fromMap(data);
   }
 
-  /// Mengambil daftar film yang mirip dengan film berdasarkan movieId dan mengonversinya ke model `Similar`.
+  /// Mengambil daftar film yang mirip dengan film berdasarkan movieId dan mengonversinya ke model `SimilarResult`.
   ///
   /// Fungsi ini digunakan untuk mengambil film-film yang mirip berdasarkan ID film yang diberikan.
   /// Data yang diterima akan dipetakan ke dalam bentuk model [SimilarResult].
