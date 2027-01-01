@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_movie_app/config/app_config.dart';
+import 'package:flutter_movie_app/core/config/app_config.dart';
 import 'package:flutter_movie_app/models/detail_model.dart';
 import 'package:flutter_movie_app/models/similar_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';

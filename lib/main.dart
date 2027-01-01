@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_movie_app/config/app_config.dart';
+import 'package:flutter_movie_app/core/config/app_config.dart';
 import 'package:flutter_movie_app/core/constants/app_strings.dart';
-import 'package:flutter_movie_app/core/utils/color_style.dart';
+import 'package:flutter_movie_app/core/theme/color_style.dart';
 import 'package:flutter_movie_app/providers/auth_provider.dart';
 import 'package:flutter_movie_app/providers/detail_provider.dart';
 import 'package:flutter_movie_app/providers/home_provider.dart';

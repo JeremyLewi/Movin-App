@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_movie_app/core/utils/color_style.dart';
+import 'package:flutter_movie_app/core/theme/color_style.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 /// Kelas `TextStyles` menyimpan berbagai gaya teks (text styles) yang digunakan di seluruh aplikasi.

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_movie_app/core/constants/app_strings.dart';
-import 'package:flutter_movie_app/core/utils/color_style.dart';
+import 'package:flutter_movie_app/core/theme/color_style.dart';
 
 /// Shown instead of the app when it was built without a TMDB token.
 class MissingTokenScreen extends StatelessWidget {

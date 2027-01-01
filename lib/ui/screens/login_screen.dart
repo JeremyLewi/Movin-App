@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_movie_app/core/constants/app_strings.dart';
-import 'package:flutter_movie_app/core/utils/color_style.dart';
-import 'package:flutter_movie_app/core/utils/text_style.dart';
+import 'package:flutter_movie_app/core/theme/color_style.dart';
+import 'package:flutter_movie_app/core/theme/text_style.dart';
 import 'package:flutter_movie_app/providers/auth_provider.dart';
 import 'package:provider/provider.dart';
 
