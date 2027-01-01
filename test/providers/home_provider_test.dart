@@ -22,4 +22,68 @@ void main() {
     await provider.fetchAllMoviesAndLists();
     expect(provider.hasError, isFalse);
   });
+
+  test('a successful load fills all four lists', () async {
+    final provider = HomeProvider(
+        apiService: fakeApi((path) => {
+              'results': [
+                {
+                  'id': switch (path) {
+                    '/movie/now_playing' => 1,
+                    '/movie/popular' => 2,
+                    '/account/1/favorite/movies' => 3,
+                    _ => 4,
+                  }
+                }
+              ]
+            }));
+
+    await provider.fetchAllMoviesAndLists();
+
+    expect(provider.hasError, isFalse);
+    expect(provider.isLoading, isFalse);
+    expect(provider.nowPlayingMovies.map((m) => m.id), [1]);
+    expect(provider.popularMovies.map((m) => m.id), [2]);
+    expect(provider.favoriteMovies, [
+      {'id': 3}
+    ]);
+    expect(provider.watchlistMovies, [
+      {'id': 4}
+    ]);
+  });
+
+  final additions = {
+    'addToFavorite': (
+      add: (HomeProvider p, int id) => p.addToFavorite(id),
+      list: (HomeProvider p) => p.favoriteMovies,
+    ),
+    'addToWatchlist': (
+      add: (HomeProvider p, int id) => p.addToWatchlist(id),
+      list: (HomeProvider p) => p.watchlistMovies,
+    ),
+  };
+  for (final MapEntry(key: name, value: addition) in additions.entries) {
+    test('$name adds the id once on success', () async {
+      final provider =
+          HomeProvider(apiService: fakeApi((_) => {'status_code': 1}));
+
+      await addition.add(provider, 7);
+      await addition.add(provider, 7);
+
+      expect(addition.list(provider), [
+        {'id': 7}
+      ]);
+    });
+
+    test('$name changes nothing on failure', () async {
+      final provider = HomeProvider(apiService: fakeApi((_) => null));
+      var notified = false;
+      provider.addListener(() => notified = true);
+
+      await addition.add(provider, 7);
+
+      expect(addition.list(provider), isEmpty);
+      expect(notified, isFalse);
+    });
+  }
 }
