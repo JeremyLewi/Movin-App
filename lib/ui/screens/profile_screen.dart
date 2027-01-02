@@ -76,6 +76,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       return {};
     }
 
+    final listsVersion = _homeProvider.listsVersion;
+
     // Mengambil detail akun, film favorit, dan film dalam watchlist
     final accountDetails =
         await _apiService.fetchAccountDetailsById(accountId, sessionId);
@@ -83,6 +85,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
         await _apiService.fetchFavoriteMovies(accountId, sessionId);
     final watchlistMovies =
         await _apiService.fetchWatchlistMovies(accountId, sessionId);
+
+    // Cards read HomeProvider, whose own load may have failed or be pending.
+    // A change made during these requests is newer than their answers.
+    if (mounted && listsVersion == _homeProvider.listsVersion) {
+      _homeProvider.updateLists(favoriteMovies, watchlistMovies);
+    }
 
     return {
       'accountDetails': accountDetails,

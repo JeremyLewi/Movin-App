@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_movie_app/core/constants/app_strings.dart';
 import 'package:flutter_movie_app/providers/home_provider.dart';
@@ -14,11 +16,12 @@ void main() {
       {'session_id': 's', 'account_id': '1'}));
 
   /// Shows the card of movie 7, which is in the given lists. Writes fail when
-  /// [writesFail].
+  /// [writesFail], or wait for [write].
   Future<FakeAdapter> pumpCard(WidgetTester tester,
       {bool favorite = false,
       bool watchlist = false,
-      bool writesFail = false}) async {
+      bool writesFail = false,
+      Future<Object?>? write}) async {
     Map<String, Object> listOf(bool listed) => {
           'results': [
             if (listed) {'id': 7}
@@ -28,7 +31,7 @@ void main() {
           '/account/1/favorite/movies' => listOf(favorite),
           '/account/1/watchlist/movies' => listOf(watchlist),
           '/movie/now_playing' || '/movie/popular' => listOf(false),
-          _ => writesFail ? null : {'status_code': 1},
+          _ => write ?? (writesFail ? null : {'status_code': 1}),
         });
     final provider = HomeProvider(apiService: apiFor(adapter));
     // Real async: the requests cannot finish under the fake test clock alone.
@@ -95,6 +98,26 @@ void main() {
       AppStrings.watchlistUpdateFailed
     ),
   ]) {
+    testWidgets(
+        '"$add" tapped after an add in flight has finished removes nothing',
+        (tester) async {
+      final answer = Completer<Object?>();
+      final adapter = await pumpCard(tester, write: answer.future);
+      await openMenu(tester);
+      await tester.tap(find.text(add));
+      await settle(tester);
+
+      await openMenu(tester);
+      answer.complete({'status_code': 1});
+      await settle(tester);
+      await tester.tap(find.text(add));
+      await settle(tester);
+
+      expect(adapter.requests.map((r) => r.data[list]), [true]);
+      await openMenu(tester);
+      expect(find.text(remove), findsOneWidget);
+    });
+
     for (final listed in [false, true]) {
       final (before, after) = listed ? (remove, add) : (add, remove);
 

@@ -108,35 +108,42 @@ class MovieCard extends StatelessWidget {
                   ],
                 ),
               ),
-              // Watchlist and favorites menu
-              PopupMenuButton<int>(
-                onSelected: (value) {
+              // Watchlist and favorites menu. Each item carries the action its
+              // label shows, as the state can change while the menu is open.
+              PopupMenuButton<({bool watchlist, bool add})>(
+                onSelected: (action) {
                   final provider = context.read<HomeProvider>();
-                  if (value == 0) {
-                    reportToggle(context, provider.toggleWatchlist(movieId),
+                  if (action.watchlist) {
+                    reportToggle(
+                        context,
+                        provider.setWatchlist(movieId, action.add),
                         AppStrings.watchlistUpdateFailed);
-                  } else if (value == 1) {
-                    reportToggle(context, provider.toggleFavorite(movieId),
+                  } else {
+                    reportToggle(
+                        context,
+                        provider.setFavorite(movieId, action.add),
                         AppStrings.favoritesUpdateFailed);
                   }
                 },
                 itemBuilder: (_) {
                   final provider = context.read<HomeProvider>();
+                  final addToWatchlist = !provider.isInWatchlist(movieId);
+                  final addToFavorites = !provider.isFavorite(movieId);
                   return [
-                    PopupMenuItem<int>(
-                      value: 0,
+                    PopupMenuItem(
+                      value: (watchlist: true, add: addToWatchlist),
                       child: Text(
-                        provider.isInWatchlist(movieId)
-                            ? AppStrings.removeFromWatchlist
-                            : AppStrings.addToWatchlist,
+                        addToWatchlist
+                            ? AppStrings.addToWatchlist
+                            : AppStrings.removeFromWatchlist,
                       ),
                     ),
-                    PopupMenuItem<int>(
-                      value: 1,
+                    PopupMenuItem(
+                      value: (watchlist: false, add: addToFavorites),
                       child: Text(
-                        provider.isFavorite(movieId)
-                            ? AppStrings.removeFromFavorites
-                            : AppStrings.addToFavorites,
+                        addToFavorites
+                            ? AppStrings.addToFavorites
+                            : AppStrings.removeFromFavorites,
                       ),
                     ),
                   ];

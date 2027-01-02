@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_movie_app/core/constants/app_strings.dart';
 import 'package:flutter_movie_app/providers/home_provider.dart';
@@ -115,6 +117,59 @@ void main() {
     expect(find.text(loginMarker), findsOneWidget);
     expect(
         tester.state<NavigatorState>(find.byType(Navigator)).canPop(), isFalse);
+  });
+
+  testWidgets('a card offers removal when only the Home load failed',
+      (tester) async {
+    useTallSurface(tester);
+    Object? handler(String path) => switch (path) {
+          '/movie/now_playing' => null,
+          '/account/1/favorite/movies' => {
+              'results': [movieJson]
+            },
+          _ => okResponse(path),
+        };
+    final home = HomeProvider(apiService: fakeApi(handler));
+    await tester.runAsync(home.fetchAllMoviesAndLists);
+    expect(home.hasError, isTrue);
+
+    await tester.pumpWidget(build(handler, home: home));
+    await settle(tester);
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await settle(tester);
+
+    expect(find.text(AppStrings.removeFromFavorites), findsOneWidget);
+    expect(home.listsVersion, 0);
+    await removeScreen(tester);
+  });
+
+  testWidgets('a change made while the profile loads is kept', (tester) async {
+    useTallSurface(tester);
+    final watchlist = Completer<Object?>();
+    var reads = 0;
+    // The reload after the change fails, so only the older answers arrive.
+    FutureOr<Object?> handler(String path) => switch (path) {
+          '/account/1/watchlist/movies' =>
+            ++reads == 1 ? watchlist.future : null,
+          '/account/1/favorite' => {'status_code': 1},
+          _ => okResponse(path),
+        };
+    final home = HomeProvider(apiService: fakeApi(handler));
+    await tester.pumpWidget(ChangeNotifierProvider.value(
+      value: home,
+      child: screenApp(ProfileScreen(apiService: fakeApi(handler))),
+    ));
+    await settle(tester);
+
+    // The favorites, read before this change, are still empty.
+    final change = home.setFavorite(550, true);
+    await settle(tester);
+    expect(await change, isTrue);
+    watchlist.complete({'results': []});
+    await settle(tester);
+
+    expect(home.isFavorite(550), isTrue);
+    await removeScreen(tester);
   });
 
   for (final (name, date) in [

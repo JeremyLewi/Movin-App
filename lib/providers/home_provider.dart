@@ -21,7 +21,7 @@ class HomeProvider with ChangeNotifier {
   bool _isLoading = false;
   bool _hasError = false;
   int _listsVersion = 0;
-  final _pendingToggles = <(String, int)>{};
+  final _pendingChanges = <(String, int)>{};
 
   /// Mendapatkan daftar film yang sedang tayang.
   ///
@@ -77,10 +77,16 @@ class HomeProvider with ChangeNotifier {
     try {
       final nowPlayingResponse = await _apiService.fetchNowPlaying();
       final popularResponse = await _apiService.fetchPopularMovies();
-      final favoriteMoviesResponse =
-          await _apiService.fetchFavoriteMovies(accountId!, sessionId!);
-      final watchlistMoviesResponse =
-          await _apiService.fetchWatchlistMovies(accountId, sessionId);
+      List<dynamic> favoriteMoviesResponse, watchlistMoviesResponse;
+      int version;
+      // Read again if a list changed meanwhile, or the change would be lost.
+      do {
+        version = _listsVersion;
+        favoriteMoviesResponse =
+            await _apiService.fetchFavoriteMovies(accountId!, sessionId!);
+        watchlistMoviesResponse =
+            await _apiService.fetchWatchlistMovies(accountId, sessionId);
+      } while (version != _listsVersion);
 
       _nowPlayingMovies = nowPlayingResponse
           .map((json) => NowPlayingResult.fromMap(json))
@@ -97,31 +103,39 @@ class HomeProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  /// Adds or removes the movie. Returns false if the request failed.
-  Future<bool> toggleFavorite(int movieId) {
-    final add = !isFavorite(movieId);
-    return _toggle(
+  /// Adds the movie, or removes it. Returns false if the request failed.
+  Future<bool> setFavorite(int movieId, bool favorite) {
+    if (isFavorite(movieId) == favorite) return Future.value(true);
+    return _change(
       ('favorite', movieId),
-      () => _apiService.setFavoriteMovie(movieId, add),
-      () => _favoriteMovies = _changed(_favoriteMovies, movieId, add),
+      () => _apiService.setFavoriteMovie(movieId, favorite),
+      () => _favoriteMovies = _changed(_favoriteMovies, movieId, favorite),
     );
   }
 
-  /// Adds or removes the movie. Returns false if the request failed.
-  Future<bool> toggleWatchlist(int movieId) {
-    final add = !isInWatchlist(movieId);
-    return _toggle(
+  /// Adds the movie, or removes it. Returns false if the request failed.
+  Future<bool> setWatchlist(int movieId, bool watchlist) {
+    if (isInWatchlist(movieId) == watchlist) return Future.value(true);
+    return _change(
       ('watchlist', movieId),
-      () => _apiService.setWatchlistMovie(movieId, add),
-      () => _watchlistMovies = _changed(_watchlistMovies, movieId, add),
+      () => _apiService.setWatchlistMovie(movieId, watchlist),
+      () => _watchlistMovies = _changed(_watchlistMovies, movieId, watchlist),
     );
+  }
+
+  /// Takes lists that another screen just fetched. This is not a change, so
+  /// [listsVersion] stays.
+  void updateLists(List<dynamic> favorites, List<dynamic> watchlist) {
+    _favoriteMovies = favorites;
+    _watchlistMovies = watchlist;
+    notifyListeners();
   }
 
   /// Ignores a repeat while [key] is in flight and returns true, as nothing
   /// failed.
-  Future<bool> _toggle((String, int) key, Future<bool> Function() request,
+  Future<bool> _change((String, int) key, Future<bool> Function() request,
       VoidCallback apply) async {
-    if (!_pendingToggles.add(key)) return true;
+    if (!_pendingChanges.add(key)) return true;
     try {
       final success = await request();
       if (success) {
@@ -131,7 +145,7 @@ class HomeProvider with ChangeNotifier {
       }
       return success;
     } finally {
-      _pendingToggles.remove(key);
+      _pendingChanges.remove(key);
     }
   }
 

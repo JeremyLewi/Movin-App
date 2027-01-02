@@ -184,8 +184,9 @@ class _MovieCarouselState extends State<MovieCarousel> {
                                                   reportToggle(
                                                       context,
                                                       movieProvider
-                                                          .toggleWatchlist(
-                                                              movie.id!),
+                                                          .setWatchlist(
+                                                              movie.id!,
+                                                              !isWatchlist),
                                                       AppStrings
                                                           .watchlistUpdateFailed);
                                                 },
@@ -279,7 +280,8 @@ class _MovieCarouselState extends State<MovieCarousel> {
                                 onPressed: () {
                                   reportToggle(
                                       context,
-                                      movieProvider.toggleFavorite(movie.id!),
+                                      movieProvider.setFavorite(
+                                          movie.id!, !isFavorite),
                                       AppStrings.favoritesUpdateFailed);
                                 },
                                 icon: Icon(
