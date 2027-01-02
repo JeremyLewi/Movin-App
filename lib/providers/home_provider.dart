@@ -20,6 +20,8 @@ class HomeProvider with ChangeNotifier {
   List<dynamic> _watchlistMovies = [];
   bool _isLoading = false;
   bool _hasError = false;
+  int _listsVersion = 0;
+  final _pendingToggles = <(String, int)>{};
 
   /// Mendapatkan daftar film yang sedang tayang.
   ///
@@ -48,6 +50,16 @@ class HomeProvider with ChangeNotifier {
 
   /// Whether the last [fetchAllMoviesAndLists] failed.
   bool get hasError => _hasError;
+
+  /// Increases after every successful add or remove, not on loads.
+  int get listsVersion => _listsVersion;
+
+  bool isFavorite(int movieId) => _contains(_favoriteMovies, movieId);
+
+  bool isInWatchlist(int movieId) => _contains(_watchlistMovies, movieId);
+
+  bool _contains(List<dynamic> movies, int movieId) =>
+      movies.any((movie) => movie['id'] == movieId);
 
   /// Mengambil semua data film dan daftar pengguna sekaligus.
   ///
@@ -85,38 +97,47 @@ class HomeProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  /// Menambahkan film ke daftar favorit.
-  ///
-  /// Fungsi ini menambahkan film ke daftar favorit pengguna. Jika film berhasil ditambahkan,
-  /// maka daftar favorit akan diperbarui tanpa perlu memuat ulang seluruh data.
-  ///
-  /// [movieId] adalah ID film yang akan ditambahkan ke daftar favorit.
-  Future<void> addToFavorite(int movieId) async {
-    final success = await _apiService.addFavoriteMovie(movieId);
-    if (success) {
-      // Update status favorit tanpa re-fetch seluruh data
-      if (!_favoriteMovies.any((movie) => movie['id'] == movieId)) {
-        _favoriteMovies.add({'id': movieId}); // Menambahkan ke daftar favorit
+  /// Adds or removes the movie. Returns false if the request failed.
+  Future<bool> toggleFavorite(int movieId) {
+    final add = !isFavorite(movieId);
+    return _toggle(
+      ('favorite', movieId),
+      () => _apiService.setFavoriteMovie(movieId, add),
+      () => _favoriteMovies = _changed(_favoriteMovies, movieId, add),
+    );
+  }
+
+  /// Adds or removes the movie. Returns false if the request failed.
+  Future<bool> toggleWatchlist(int movieId) {
+    final add = !isInWatchlist(movieId);
+    return _toggle(
+      ('watchlist', movieId),
+      () => _apiService.setWatchlistMovie(movieId, add),
+      () => _watchlistMovies = _changed(_watchlistMovies, movieId, add),
+    );
+  }
+
+  /// Ignores a repeat while [key] is in flight and returns true, as nothing
+  /// failed.
+  Future<bool> _toggle((String, int) key, Future<bool> Function() request,
+      VoidCallback apply) async {
+    if (!_pendingToggles.add(key)) return true;
+    try {
+      final success = await request();
+      if (success) {
+        apply();
+        _listsVersion++;
+        notifyListeners();
       }
-      notifyListeners(); // Memberitahukan UI agar diperbarui
+      return success;
+    } finally {
+      _pendingToggles.remove(key);
     }
   }
 
-  /// Menambahkan film ke daftar watchlist.
-  ///
-  /// Fungsi ini menambahkan film ke daftar watchlist pengguna. Jika film berhasil ditambahkan,
-  /// maka daftar watchlist akan diperbarui tanpa perlu memuat ulang seluruh data.
-  ///
-  /// [movieId] adalah ID film yang akan ditambahkan ke daftar watchlist.
-  Future<void> addToWatchlist(int movieId) async {
-    final success = await _apiService.addWatchlistMovie(movieId);
-    if (success) {
-      // Update status watchlist tanpa re-fetch seluruh data
-      if (!_watchlistMovies.any((movie) => movie['id'] == movieId)) {
-        _watchlistMovies
-            .add({'id': movieId}); // Menambahkan ke daftar watchlist
-      }
-      notifyListeners(); // Memberitahukan UI agar diperbarui
-    }
-  }
+  /// A copy of [movies] with or without the movie.
+  List<dynamic> _changed(List<dynamic> movies, int movieId, bool add) => [
+        ...movies.where((movie) => movie['id'] != movieId),
+        if (add) {'id': movieId},
+      ];
 }

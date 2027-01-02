@@ -1,11 +1,14 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_movie_app/core/config/app_config.dart';
 import 'package:flutter_movie_app/core/constants/app_strings.dart';
 import 'package:flutter_movie_app/core/theme/color_style.dart';
+import 'package:flutter_movie_app/providers/home_provider.dart';
 import 'package:flutter_movie_app/services/api_service.dart';
 import 'package:flutter_movie_app/ui/widgets/error_view.dart';
 import 'package:flutter_movie_app/ui/widgets/movie_card.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Layar profil pengguna yang menampilkan informasi pengguna,
@@ -24,12 +27,43 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   late final ApiService _apiService = widget.apiService ?? ApiService();
   Future<Map<String, dynamic>>? _profileDataFuture;
+  late final HomeProvider _homeProvider;
+  late int _listsVersion;
+  int _latestRequest = 0;
 
   @override
   void initState() {
     super.initState();
+    _homeProvider = context.read<HomeProvider>();
+    _listsVersion = _homeProvider.listsVersion;
+    _homeProvider.addListener(_onHomeChanged);
     // Mengambil data profil pengguna setelah widget diinisialisasi
     _profileDataFuture = _fetchProfileData();
+  }
+
+  @override
+  void dispose() {
+    _homeProvider.removeListener(_onHomeChanged);
+    super.dispose();
+  }
+
+  void _onHomeChanged() {
+    if (_homeProvider.listsVersion == _listsVersion) return;
+    _listsVersion = _homeProvider.listsVersion;
+    _refresh();
+  }
+
+  /// Reloads without a spinner. Keeps the current content on failure, and
+  /// drops the answer if a newer request has started.
+  Future<void> _refresh() async {
+    final request = ++_latestRequest;
+    try {
+      final data = await _fetchProfileData();
+      if (!mounted || request != _latestRequest) return;
+      setState(() {
+        _profileDataFuture = SynchronousFuture(data);
+      });
+    } catch (_) {}
   }
 
   /// Mengambil data profil pengguna, termasuk detail akun, film favorit, dan film dalam watchlist.
@@ -77,6 +111,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             return ErrorView(
               message: AppStrings.errorFetchingProfile,
               onRetry: () => setState(() {
+                _latestRequest++;
                 _profileDataFuture = _fetchProfileData();
               }),
               offerLogin: true,
@@ -216,6 +251,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 return Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8.0),
                   child: MovieCard(
+                    // An open menu must not act on a movie that moved here.
+                    key: ValueKey(movieId),
                     movieId: movieId, // ✅ Movie ID dikirim ke MovieCard
                     imageUrl: posterUrl,
                     title: title,

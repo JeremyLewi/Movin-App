@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_movie_app/core/constants/app_strings.dart';
 import 'package:flutter_movie_app/providers/home_provider.dart';
+import 'package:flutter_movie_app/ui/widgets/movie_card.dart';
 import 'package:flutter_movie_app/ui/widgets/movie_carousel.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -19,9 +20,13 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues(
       {'session_id': 's', 'account_id': '1'}));
 
-  /// Shows a loaded carousel of two movies.
+  /// Shows a loaded carousel of two movies, and [below] under it. Movie 550 is
+  /// in both lists when [listed]. Writes fail when [writesFail].
   Future<FakeAdapter> pumpCarousel(WidgetTester tester,
-      {Map<String, dynamic> first = movieJson}) async {
+      {Map<String, dynamic> first = movieJson,
+      bool listed = false,
+      bool writesFail = false,
+      Widget? below}) async {
     ignoreNetworkImageErrors();
     final adapter = FakeAdapter((path) => switch (path) {
           '/movie/now_playing' => {
@@ -30,10 +35,11 @@ void main() {
                 {...movieJson, 'id': 551, 'title': 'Second'},
               ]
             },
-          _ when path.startsWith('/account/') && !path.endsWith('/movies') => {
-              'status_code': 1
+          '/movie/popular' => {'results': []},
+          _ when path.endsWith('/movies') => {
+              'results': [if (listed) first]
             },
-          _ => {'results': []},
+          _ => writesFail ? null : {'status_code': 1},
         });
     final provider = HomeProvider(apiService: apiFor(adapter));
     // Real async: the requests cannot finish under the fake test clock alone.
@@ -41,8 +47,13 @@ void main() {
 
     await tester.pumpWidget(ChangeNotifierProvider.value(
       value: provider,
-      child: const MaterialApp(
-        home: Scaffold(body: SizedBox(height: 550, child: MovieCarousel())),
+      child: MaterialApp(
+        home: Scaffold(
+          body: Column(children: [
+            const SizedBox(height: 550, child: MovieCarousel()),
+            if (below != null) Expanded(child: below),
+          ]),
+        ),
       ),
     ));
     await tester.pump();
@@ -102,7 +113,84 @@ void main() {
 
     expect(adapter.requests.single.path, '/account/1/watchlist');
     expect(adapter.requests.single.data['media_id'], 550);
-    expect(find.text(AppStrings.alreadyInWatchlist), findsOneWidget);
+    expect(find.text(AppStrings.removeFromWatchlist), findsOneWidget);
+    await remove(tester);
+  });
+
+  testWidgets('the heart removes a favorite movie', (tester) async {
+    final adapter = await pumpCarousel(tester, listed: true);
+
+    await tester.tap(find.byIcon(Icons.favorite));
+    await settle(tester);
+
+    expect(adapter.requests.single.path, '/account/1/favorite');
+    expect(adapter.requests.single.data['favorite'], isFalse);
+    expect(find.byIcon(Icons.favorite), findsNothing);
+    await remove(tester);
+  });
+
+  testWidgets('the overlay removes a watchlist movie', (tester) async {
+    final adapter = await pumpCarousel(tester, listed: true);
+
+    await tester.tap(_poster.first);
+    await tester.pump();
+    await tester.tap(find.text(AppStrings.removeFromWatchlist));
+    await settle(tester);
+
+    expect(adapter.requests.single.path, '/account/1/watchlist');
+    expect(adapter.requests.single.data['watchlist'], isFalse);
+    expect(find.text(AppStrings.addToWatchlist), findsOneWidget);
+    await remove(tester);
+  });
+
+  testWidgets('a failed heart tap keeps the icon and says so', (tester) async {
+    await pumpCarousel(tester, writesFail: true);
+
+    await tester.tap(find.byIcon(Icons.favorite_border).first);
+    await settle(tester);
+
+    expect(find.text(AppStrings.favoritesUpdateFailed), findsOneWidget);
+    expect(find.byIcon(Icons.favorite), findsNothing);
+    await remove(tester);
+  });
+
+  testWidgets('a failed watchlist tap keeps the label and says so',
+      (tester) async {
+    await pumpCarousel(tester, writesFail: true);
+
+    await tester.tap(_poster.first);
+    await tester.pump();
+    await tester.tap(find.text(AppStrings.addToWatchlist));
+    await settle(tester);
+
+    expect(find.text(AppStrings.watchlistUpdateFailed), findsOneWidget);
+    expect(find.text(AppStrings.addToWatchlist), findsOneWidget);
+    await remove(tester);
+  });
+
+  testWidgets('a card and the carousel stay in sync', (tester) async {
+    useTallSurface(tester);
+    await pumpCarousel(tester,
+        below: const SingleChildScrollView(
+          child: MovieCard(
+            movieId: 550,
+            imageUrl: 'https://example.com/poster.jpg',
+            title: 'Card',
+            year: '1999',
+            rating: 8.4,
+            height: 50,
+            width: 200,
+          ),
+        ));
+
+    await tester.tap(find.byIcon(Icons.favorite_border).first);
+    await settle(tester);
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await settle(tester);
+    await tester.tap(find.text(AppStrings.removeFromFavorites));
+    await settle(tester);
+
+    expect(find.byIcon(Icons.favorite), findsNothing);
     await remove(tester);
   });
 

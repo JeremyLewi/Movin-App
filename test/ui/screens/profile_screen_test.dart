@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_movie_app/core/constants/app_strings.dart';
+import 'package:flutter_movie_app/providers/home_provider.dart';
 import 'package:flutter_movie_app/ui/screens/profile_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/fake_adapter.dart';
@@ -12,8 +14,81 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues(
       {'session_id': 's', 'account_id': '1'}));
 
-  Widget build(Object? Function(String) handler) =>
-      screenApp(ProfileScreen(apiService: fakeApi(handler)));
+  Widget build(Object? Function(String) handler, {HomeProvider? home}) =>
+      ChangeNotifierProvider(
+        create: (_) => home ?? HomeProvider(apiService: fakeApi(handler)),
+        child: screenApp(ProfileScreen(apiService: fakeApi(handler))),
+      );
+
+  /// TMDB with movie 550 in the favorites until it is removed.
+  ({Object? Function(String) handler, void Function() failReads}) server() {
+    var listed = true;
+    var readsFail = false;
+    return (
+      handler: (path) {
+        if (path == '/account/1/favorite') {
+          listed = false;
+          return {'status_code': 13};
+        }
+        if (readsFail) return null;
+        if (path == '/account/1/favorite/movies') {
+          return {
+            'results': [if (listed) movieJson]
+          };
+        }
+        return okResponse(path);
+      },
+      failReads: () => readsFail = true,
+    );
+  }
+
+  Future<void> removeFavorite(WidgetTester tester) async {
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await settle(tester);
+    await tester.tap(find.text(AppStrings.removeFromFavorites));
+    await settle(tester);
+  }
+
+  /// A loaded profile that lists movie 550 as a favorite.
+  Future<void> pumpWithFavorite(
+      WidgetTester tester, Object? Function(String) handler) async {
+    useTallSurface(tester);
+    final home = HomeProvider(apiService: fakeApi(handler));
+    // Real async: the requests cannot finish under the fake test clock alone.
+    await tester.runAsync(home.fetchAllMoviesAndLists);
+    await tester.pumpWidget(build(handler, home: home));
+    await settle(tester);
+    expect(find.text('Fight Club'), findsOneWidget);
+  }
+
+  testWidgets('a removed favorite leaves the list without a spinner',
+      (tester) async {
+    await pumpWithFavorite(tester, server().handler);
+
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await settle(tester);
+    await tester.tap(find.text(AppStrings.removeFromFavorites));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('tester'), findsOneWidget);
+    }
+
+    expect(find.text('Fight Club'), findsNothing);
+    await removeScreen(tester);
+  });
+
+  testWidgets('a failed refresh keeps the current content', (tester) async {
+    final tmdb = server();
+    await pumpWithFavorite(tester, tmdb.handler);
+
+    tmdb.failReads();
+    await removeFavorite(tester);
+
+    expect(find.text('Fight Club'), findsOneWidget);
+    expect(find.text('tester'), findsOneWidget);
+    expect(find.text(AppStrings.errorFetchingProfile), findsNothing);
+    await removeScreen(tester);
+  });
 
   testWidgets('ProfileScreen shows a retry on failure and recovers',
       (tester) async {
