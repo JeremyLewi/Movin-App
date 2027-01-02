@@ -42,6 +42,25 @@ void main() {
         tester.state<NavigatorState>(find.byType(Navigator)).canPop(), isFalse);
   });
 
+  testWidgets('a guest is invited to log in, without any request',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final adapter = FakeAdapter(okResponse);
+    await tester
+        .pumpWidget(screenApp(ProfileScreen(apiService: apiFor(adapter))));
+    await settle(tester);
+
+    expect(find.text(AppStrings.profileLoginMessage), findsOneWidget);
+    expect(find.text(AppStrings.errorFetchingProfile), findsNothing);
+    expect(adapter.requests, isEmpty);
+
+    await tester.tap(find.text(AppStrings.logIn));
+    await settle(tester);
+    expect(find.text(loginMarker), findsOneWidget);
+    expect(
+        tester.state<NavigatorState>(find.byType(Navigator)).canPop(), isTrue);
+  });
+
   for (final (name, date) in [
     ('a missing', <String, Object>{}),
     ('an empty', <String, Object>{'release_date': ''}),

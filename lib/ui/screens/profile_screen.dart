@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_movie_app/core/config/app_config.dart';
+import 'package:flutter_movie_app/core/constants/app_routes.dart';
 import 'package:flutter_movie_app/core/constants/app_strings.dart';
 import 'package:flutter_movie_app/core/theme/color_style.dart';
 import 'package:flutter_movie_app/services/api_service.dart';
@@ -39,7 +40,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final accountId = prefs.getString('account_id');
 
     if (sessionId == null || accountId == null) {
-      return {};
+      return {'isGuest': true};
     }
 
     // Mengambil detail akun, film favorit, dan film dalam watchlist
@@ -70,6 +71,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.data?['isGuest'] == true) {
+            return _buildLoginInvitation();
           }
           if (snapshot.hasError ||
               !snapshot.hasData ||
@@ -159,6 +163,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           );
         },
+      ),
+    );
+  }
+
+  /// Shown to guests, who have no profile to load.
+  Widget _buildLoginInvitation() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              AppStrings.profileLoginMessage,
+              style: TextStyle(color: Colors.white),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: () => Navigator.pushNamed(context, AppRoutes.login),
+              child: const Text(AppStrings.logIn),
+            ),
+          ],
+        ),
       ),
     );
   }
