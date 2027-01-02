@@ -36,4 +36,14 @@ void main() {
       expect(movie.genreIds, isEmpty);
     }
   });
+
+  test('NowPlayingResult has no date for an empty or invalid one', () {
+    for (final date in ['', 'soon']) {
+      final movie =
+          NowPlayingResult.fromMap({...movieJson, 'release_date': date});
+
+      expect(movie.releaseDate, isNull, reason: '"$date"');
+      expect(movie.title, 'Fight Club');
+    }
+  });
 }

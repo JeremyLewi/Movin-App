@@ -79,7 +79,7 @@ class _MovieCarouselState extends State<MovieCarousel> {
                 child: nowPlayingMovies.isNotEmpty
                     ? Container(
                         key: ValueKey<String>(
-                            nowPlayingMovies[_currentPage].posterPath!),
+                            nowPlayingMovies[_currentPage].posterPath ?? ''),
                         child: Stack(
                           children: [
                             CachedNetworkImage(
@@ -233,7 +233,7 @@ class _MovieCarouselState extends State<MovieCarousel> {
                                   children: [
                                     // Menampilkan judul film
                                     Text(
-                                      movie.title!,
+                                      movie.title ?? 'No Title',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyles.titleTextMedium
@@ -246,12 +246,17 @@ class _MovieCarouselState extends State<MovieCarousel> {
                                       crossAxisAlignment:
                                           CrossAxisAlignment.center,
                                       children: [
-                                        Text(
-                                            movie.releaseDate != null
-                                                ? movie.releaseDate!.year
-                                                    .toString()
-                                                : AppStrings.unknownReleaseDate,
-                                            style: TextStyles.subTitleText),
+                                        Flexible(
+                                          child: Text(
+                                              movie.releaseDate != null
+                                                  ? movie.releaseDate!.year
+                                                      .toString()
+                                                  : AppStrings
+                                                      .unknownReleaseDate,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyles.subTitleText),
+                                        ),
                                         const SizedBox(width: 8),
                                         Text('•',
                                             style: TextStyles.subTitleText),

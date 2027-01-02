@@ -86,4 +86,19 @@ void main() {
       expect(notified, isFalse);
     });
   }
+
+  test('a movie without a release date does not fail the load', () async {
+    final provider = HomeProvider(
+        apiService: fakeApi((_) => {
+              'results': [
+                {'id': 1, 'release_date': ''}
+              ]
+            }));
+
+    await provider.fetchAllMoviesAndLists();
+
+    expect(provider.hasError, isFalse);
+    expect(provider.nowPlayingMovies.map((m) => m.id), [1]);
+    expect(provider.popularMovies.map((m) => m.id), [1]);
+  });
 }

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/fake_adapter.dart';
+import '../../helpers/movie_json.dart';
 import '../../helpers/widget_helpers.dart';
 
 void main() {
@@ -40,4 +41,34 @@ void main() {
     expect(
         tester.state<NavigatorState>(find.byType(Navigator)).canPop(), isFalse);
   });
+
+  for (final (name, date) in [
+    ('a missing', <String, Object>{}),
+    ('an empty', <String, Object>{'release_date': ''}),
+  ]) {
+    testWidgets('a favorite movie with $name release date shows N/A',
+        (tester) async {
+      useTallSurface(tester);
+      final incomplete = {...movieJson, 'title': 'Incomplete'}
+        ..remove('release_date')
+        ..addAll(date);
+      await tester.pumpWidget(build((path) => switch (path) {
+            '/account/1/favorite/movies' => {
+                'results': [
+                  incomplete,
+                  {...movieJson, 'id': 551},
+                ]
+              },
+            '/account/1/watchlist/movies' => {'results': []},
+            _ => okResponse(path),
+          }));
+      await settle(tester);
+
+      expect(find.text('Incomplete'), findsOneWidget);
+      expect(find.text('N/A'), findsOneWidget);
+      expect(find.text('Fight Club'), findsOneWidget);
+      expect(find.text('1999'), findsOneWidget);
+      await removeScreen(tester);
+    });
+  }
 }

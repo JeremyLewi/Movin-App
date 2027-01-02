@@ -41,3 +41,21 @@ List<String> mockUrlLauncher(WidgetTester tester) {
   addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
   return calls;
 }
+
+/// A surface tall enough to build the movie lists, with smaller text because
+/// the much wider test font overflows the narrow movie cards.
+void useTallSurface(WidgetTester tester) {
+  tester.view
+    ..devicePixelRatio = 1
+    ..physicalSize = const Size(800, 1400);
+  tester.platformDispatcher.textScaleFactorTestValue = 0.5;
+  addTearDown(tester.view.reset);
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+}
+
+/// Lets the requests made by the movie cards finish, then removes the screen.
+Future<void> removeScreen(WidgetTester tester) async {
+  await settle(tester);
+  await tester.pumpWidget(const SizedBox());
+  await tester.pump(const Duration(seconds: 1));
+}

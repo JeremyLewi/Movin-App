@@ -20,12 +20,13 @@ void main() {
       {'session_id': 's', 'account_id': '1'}));
 
   /// Shows a loaded carousel of two movies.
-  Future<FakeAdapter> pumpCarousel(WidgetTester tester) async {
+  Future<FakeAdapter> pumpCarousel(WidgetTester tester,
+      {Map<String, dynamic> first = movieJson}) async {
     ignoreNetworkImageErrors();
     final adapter = FakeAdapter((path) => switch (path) {
           '/movie/now_playing' => {
               'results': [
-                movieJson,
+                first,
                 {...movieJson, 'id': 551, 'title': 'Second'},
               ]
             },
@@ -115,6 +116,34 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await settle(tester);
     expect(pages.page, 1);
+    await remove(tester);
+  });
+
+  for (final (field, title) in [
+    ('poster_path', 'Fight Club'),
+    ('title', 'No Title'),
+  ]) {
+    testWidgets('a movie with a null $field does not break the carousel',
+        (tester) async {
+      await pumpCarousel(tester, first: {...movieJson, field: null});
+
+      expect(find.text(title), findsOneWidget);
+      expect(find.text('Second'), findsOneWidget);
+      await remove(tester);
+    });
+  }
+
+  testWidgets('a movie without a date fits on a narrow phone', (tester) async {
+    tester.view
+      ..devicePixelRatio = 1
+      ..physicalSize = const Size(360, 800);
+    addTearDown(tester.view.reset);
+
+    await pumpCarousel(tester, first: {...movieJson, 'release_date': ''});
+
+    expect(find.text('Fight Club'), findsOneWidget);
+    expect(find.text(AppStrings.unknownReleaseDate), findsOneWidget);
+    expect(tester.takeException(), isNull);
     await remove(tester);
   });
 }
