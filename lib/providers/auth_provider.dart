@@ -27,6 +27,16 @@ class AuthProvider with ChangeNotifier {
         prefs.getString('account_id') != null;
   }
 
+  /// Removes the stored login, so that browsing continues as a guest.
+  Future<void> clearSavedSession() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('session_id');
+    await prefs.remove('account_id');
+    _sessionId = null;
+    _accountId = null;
+    notifyListeners();
+  }
+
   /// Mendapatkan sessionId saat ini.
   String? get sessionId => _sessionId;
 

@@ -46,6 +46,16 @@ void main() {
         tester.state<NavigatorState>(find.byType(Navigator)).canPop(), isFalse);
   });
 
+  testWidgets('a guest sees only Retry when loading fails', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(build((_) => null));
+    await settle(tester);
+
+    expect(find.text(AppStrings.retry), findsOneWidget);
+    expect(find.text(AppStrings.logInAgain), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   for (final (field, fallback) in [
     ('title', 'No Title'),
     ('release_date', 'Unknown'),

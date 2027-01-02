@@ -4,6 +4,7 @@ import 'package:flutter_movie_app/core/constants/app_strings.dart';
 import 'package:flutter_movie_app/services/api_service.dart';
 import 'package:flutter_movie_app/core/theme/color_style.dart';
 import 'package:flutter_movie_app/core/theme/text_style.dart';
+import 'package:flutter_movie_app/ui/widgets/login_prompt.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 /// Widget `MovieCard` digunakan untuk menampilkan informasi tentang sebuah film,
@@ -142,6 +143,9 @@ class _MovieCardState extends State<MovieCard> {
               // Menu untuk menambah film ke watchlist atau favorit
               PopupMenuButton<int>(
                 onSelected: (value) async {
+                  if (!await ensureLoggedIn(context) || !context.mounted) {
+                    return;
+                  }
                   final apiService = widget.apiService ?? ApiService();
                   if (value == 0) {
                     // Jika opsi watchlist dipilih

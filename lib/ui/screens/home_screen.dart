@@ -86,7 +86,7 @@ class _HomeScreenState extends State<HomeScreen> {
             return ErrorView(
               message: AppStrings.errorFetchingMovies,
               onRetry: provider.fetchAllMoviesAndLists,
-              offerLogin: true,
+              offerLogin: provider.hasSession,
             );
           }
 

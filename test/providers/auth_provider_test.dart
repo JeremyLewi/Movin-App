@@ -20,6 +20,15 @@ void main() {
     }
   });
 
+  test('clearSavedSession removes both ids', () async {
+    SharedPreferences.setMockInitialValues({..._saved});
+
+    await AuthProvider().clearSavedSession();
+
+    expect((await SharedPreferences.getInstance()).getKeys(), isEmpty);
+    expect(await AuthProvider.hasSavedSession(), isFalse);
+  });
+
   testWidgets('login saves nothing when the account id cannot be fetched',
       (tester) async {
     SharedPreferences.setMockInitialValues({});

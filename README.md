@@ -2,7 +2,8 @@
 
 A Flutter movie app backed by [TMDB](https://www.themoviedb.org/): browse now
 playing and popular movies, view details, and manage your TMDB favorites and
-watchlist.
+watchlist. Browsing works without logging in; favorites, watchlist and profile
+need a TMDB account (the app itself still needs `TMDB_TOKEN`).
 
 ## Setup
 

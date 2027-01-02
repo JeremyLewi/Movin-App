@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_movie_app/core/constants/app_strings.dart';
 import 'package:flutter_movie_app/core/theme/color_style.dart';
 import 'package:flutter_movie_app/ui/screens/home_screen.dart';
 import 'package:flutter_movie_app/ui/screens/profile_screen.dart';
@@ -55,7 +56,7 @@ class _MainScreenState extends State<MainScreen> {
               Icons.home_outlined,
               size: 28,
             ),
-            label: 'Beranda',
+            label: AppStrings.homeTab,
           ),
           // Item kedua (Profil)
           BottomNavigationBarItem(
@@ -63,7 +64,7 @@ class _MainScreenState extends State<MainScreen> {
               TablerIcons.user,
               size: 28,
             ),
-            label: 'Profil',
+            label: AppStrings.profileTitle,
           ),
         ],
       ),
