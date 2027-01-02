@@ -28,6 +28,30 @@ class AppStrings {
   /// Button that leaves an error screen for the login screen.
   static const String logInAgain = "Log in again";
 
+  // Guest mode
+  /// Button on the login screen that browses without an account.
+  static const String continueAsGuest = "Continue as guest";
+
+  /// Title of the dialog for features that need an account.
+  static const String loginRequiredTitle = "Log in to save movies";
+
+  /// Message of the dialog for features that need an account.
+  static const String loginRequiredMessage =
+      "Log in with TMDB to keep favorites and a watchlist.";
+
+  /// Button that closes the login dialog.
+  static const String notNow = "Not now";
+
+  /// Button that opens the login screen.
+  static const String logIn = "Log in";
+
+  /// Message on the profile tab without an account.
+  static const String profileLoginMessage =
+      "Log in to see your profile, favorites and watchlist.";
+
+  /// Label of the home tab.
+  static const String homeTab = "Home";
+
   // Missing token
   /// Title shown when the app is built without a TMDB token.
   static const String missingTokenTitle = "TMDB_TOKEN is missing";

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter_movie_app/core/constants/app_routes.dart';
 import 'package:flutter_movie_app/core/constants/app_strings.dart';
 import 'package:flutter_movie_app/core/theme/color_style.dart';
@@ -19,6 +18,20 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   bool _isLoading = false;
+
+  /// Leaves for browsing without an account.
+  Future<void> _continueAsGuest(AuthProvider authProvider) async {
+    // An expired login must not break guest browsing.
+    await authProvider.clearSavedSession();
+    // Not current after a second tap has already left.
+    if (!mounted || !ModalRoute.of(context)!.isCurrent) return;
+
+    if (Navigator.canPop(context)) {
+      Navigator.pop(context);
+    } else {
+      Navigator.pushReplacementNamed(context, AppRoutes.main);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -79,6 +92,10 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                       onPressed: () async {
+                        // Kept so a login that finishes after the screen was
+                        // left still opens a fresh main screen.
+                        final navigator = Navigator.of(context);
+
                         // Mengubah status loading saat tombol ditekan
                         setState(() {
                           _isLoading = true;
@@ -88,24 +105,23 @@ class _LoginScreenState extends State<LoginScreen> {
                         bool success = await authProvider
                             .createRequestTokenAndAuthenticate();
 
-                        // Setelah proses autentikasi selesai, periksa hasilnya
-                        SchedulerBinding.instance.addPostFrameCallback((_) {
-                          if (!mounted) return;
-
-                          if (success) {
-                            // Jika berhasil, arahkan pengguna ke halaman utama
-                            Navigator.pushReplacementNamed(
-                                context, AppRoutes.main);
-                          } else {
-                            // Jika gagal, tampilkan pesan kesalahan
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(AppStrings.authFailedMessage),
-                                backgroundColor: Colors.red,
-                              ),
-                            );
+                        if (success) {
+                          // Login may sit on top of other screens: drop them.
+                          if (navigator.mounted) {
+                            navigator.pushNamedAndRemoveUntil(
+                                AppRoutes.main, (_) => false);
                           }
-                        });
+                          return;
+                        }
+                        if (!context.mounted) return;
+
+                        // Jika gagal, tampilkan pesan kesalahan
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(AppStrings.authFailedMessage),
+                            backgroundColor: Colors.red,
+                          ),
+                        );
 
                         // Mengubah status loading setelah autentikasi selesai
                         setState(() {
@@ -119,6 +135,16 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                     ),
+              if (!_isLoading) ...[
+                const SizedBox(height: 12),
+                TextButton(
+                  onPressed: () => _continueAsGuest(authProvider),
+                  child: const Text(
+                    AppStrings.continueAsGuest,
+                    style: TextStyle(color: Colors.white70),
+                  ),
+                ),
+              ],
             ],
           ),
         ),
