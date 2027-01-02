@@ -214,13 +214,19 @@ class ApiService {
     return prefs.getString('account_id');
   }
 
-  /// Menambahkan film ke daftar favorit.
-  ///
-  /// Fungsi ini digunakan untuk menambahkan film ke dalam daftar favorit akun
-  /// pengguna berdasarkan sessionId dan accountId.
-  ///
-  /// [movieId] adalah ID film yang akan ditambahkan ke favorit.
-  Future<bool> addFavoriteMovie(int movieId) async {
+  /// TMDB status codes for a successful write: success, updated, deleted.
+  static const _writeSuccessCodes = {1, 12, 13};
+
+  /// Adds the movie to the favorites, or removes it. Returns whether it worked.
+  Future<bool> setFavoriteMovie(int movieId, bool favorite) =>
+      _setInList('favorite', movieId, favorite);
+
+  /// Adds the movie to the watchlist, or removes it. Returns whether it worked.
+  Future<bool> setWatchlistMovie(int movieId, bool watchlist) =>
+      _setInList('watchlist', movieId, watchlist);
+
+  /// [list] is both the endpoint and the body field.
+  Future<bool> _setInList(String list, int movieId, bool listed) async {
     final sessionId = await _getSessionId();
     final accountId = await _getAccountId();
 
@@ -230,101 +236,16 @@ class ApiService {
 
     final data = await _handleApiCall<Map<String, dynamic>>(
       () => _dio.post(
-        '/account/$accountId/favorite',
+        '/account/$accountId/$list',
         queryParameters: {'session_id': sessionId},
         data: {
           'media_type': 'movie',
           'media_id': movieId,
-          'favorite': true,
+          list: listed,
         },
       ),
     );
 
-    return data != null && data['status_code'] == 1;
-  }
-
-  /// Menambahkan film ke daftar Watchlist.
-  ///
-  /// Fungsi ini digunakan untuk menambahkan film ke dalam watchlist akun pengguna
-  /// berdasarkan sessionId dan accountId.
-  ///
-  /// [movieId] adalah ID film yang akan ditambahkan ke watchlist.
-  Future<bool> addWatchlistMovie(int movieId) async {
-    final sessionId = await _getSessionId();
-    final accountId = await _getAccountId();
-
-    if (sessionId == null || accountId == null) {
-      return false;
-    }
-
-    final data = await _handleApiCall<Map<String, dynamic>>(
-      () => _dio.post(
-        '/account/$accountId/watchlist',
-        queryParameters: {'session_id': sessionId},
-        data: {
-          'media_type': 'movie',
-          'media_id': movieId,
-          'watchlist': true,
-        },
-      ),
-    );
-
-    return data != null && data['status_code'] == 1;
-  }
-
-  /// Mengecek apakah film ada di daftar Favorit.
-  ///
-  /// Fungsi ini digunakan untuk mengecek apakah film dengan ID yang diberikan ada
-  /// dalam daftar film favorit pengguna berdasarkan sessionId dan accountId.
-  ///
-  /// [movieId] adalah ID film yang akan diperiksa apakah ada di daftar favorit.
-  Future<bool> isFavoriteMovie(int movieId) async {
-    final sessionId = await _getSessionId();
-    final accountId = await _getAccountId();
-
-    if (sessionId == null || accountId == null) {
-      return false;
-    }
-
-    final data = await _handleApiCall<Map<String, dynamic>>(
-      () => _dio.get(
-        '/account/$accountId/favorite/movies',
-        queryParameters: {'session_id': sessionId},
-      ),
-    );
-
-    if (data != null && data['results'] != null) {
-      return data['results'].any((movie) => movie['id'] == movieId);
-    }
-
-    return false;
-  }
-
-  /// Mengecek apakah film ada di daftar Watchlist.
-  ///
-  /// Fungsi ini digunakan untuk mengecek apakah film dengan ID yang diberikan ada
-  /// dalam daftar watchlist pengguna berdasarkan sessionId dan accountId.
-  ///
-  /// [movieId] adalah ID film yang akan diperiksa apakah ada di daftar watchlist.
-  Future<bool> isWatchlistMovie(int movieId) async {
-    final sessionId = await _getSessionId();
-    final accountId = await _getAccountId();
-
-    if (sessionId == null || accountId == null) {
-      return false;
-    }
-
-    final data = await _handleApiCall<Map<String, dynamic>>(
-      () => _dio.get(
-        '/account/$accountId/watchlist/movies',
-        queryParameters: {'session_id': sessionId},
-      ),
-    );
-
-    if (data != null && data['results'] != null) {
-      return data['results'].any((movie) => movie['id'] == movieId);
-    }
-
-    return false;
+    return data != null && _writeSuccessCodes.contains(data['status_code']);
   }
 }

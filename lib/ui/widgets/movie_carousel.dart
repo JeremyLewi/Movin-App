@@ -10,6 +10,7 @@ import 'package:flutter_movie_app/core/theme/text_style.dart';
 import 'package:flutter_movie_app/models/now_playing_model.dart';
 import 'package:flutter_movie_app/providers/home_provider.dart';
 import 'package:flutter_movie_app/ui/screens/detail_screen.dart';
+import 'package:flutter_movie_app/ui/widgets/list_toggle.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:provider/provider.dart';
 
@@ -65,8 +66,6 @@ class _MovieCarouselState extends State<MovieCarousel> {
     final movieProvider = Provider.of<HomeProvider>(context);
     final List<NowPlayingResult> nowPlayingMovies =
         movieProvider.nowPlayingMovies;
-    final List<dynamic> favoriteMovies = movieProvider.favoriteMovies;
-    final List<dynamic> watchlistMovies = movieProvider.watchlistMovies;
 
     return movieProvider.isLoading
         ? const Center(child: CircularProgressIndicator())
@@ -126,10 +125,9 @@ class _MovieCarouselState extends State<MovieCarousel> {
                   itemBuilder: (BuildContext context, int index) {
                     final movie = nowPlayingMovies[index];
 
-                    final isFavorite = favoriteMovies
-                        .any((favMovie) => favMovie['id'] == movie.id);
-                    final isWatchlist = watchlistMovies.any(
-                        (watchlistMovie) => watchlistMovie['id'] == movie.id);
+                    final isFavorite = movieProvider.isFavorite(movie.id ?? 0);
+                    final isWatchlist =
+                        movieProvider.isInWatchlist(movie.id ?? 0);
 
                     return Padding(
                       padding: const EdgeInsets.all(16),
@@ -180,19 +178,22 @@ class _MovieCarouselState extends State<MovieCarousel> {
                                             mainAxisAlignment:
                                                 MainAxisAlignment.center,
                                             children: [
-                                              // Tombol untuk menambahkan ke watchlist
+                                              // Watchlist button
                                               ElevatedButton(
                                                 onPressed: () {
-                                                  isWatchlist
-                                                      ? null
-                                                      : movieProvider
-                                                          .addToWatchlist(
-                                                              movie.id!);
+                                                  reportToggle(
+                                                      context,
+                                                      movieProvider
+                                                          .setWatchlist(
+                                                              movie.id!,
+                                                              !isWatchlist),
+                                                      AppStrings
+                                                          .watchlistUpdateFailed);
                                                 },
                                                 child: Text(
                                                   isWatchlist
                                                       ? AppStrings
-                                                          .alreadyInWatchlist
+                                                          .removeFromWatchlist
                                                       : AppStrings
                                                           .addToWatchlist,
                                                 ),
@@ -277,9 +278,11 @@ class _MovieCarouselState extends State<MovieCarousel> {
                               // Tombol favorit
                               IconButton(
                                 onPressed: () {
-                                  if (!isFavorite) {
-                                    movieProvider.addToFavorite(movie.id!);
-                                  }
+                                  reportToggle(
+                                      context,
+                                      movieProvider.setFavorite(
+                                          movie.id!, !isFavorite),
+                                      AppStrings.favoritesUpdateFailed);
                                 },
                                 icon: Icon(
                                   isFavorite

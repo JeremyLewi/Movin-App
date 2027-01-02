@@ -63,14 +63,20 @@ class AppStrings {
   /// Pesan yang ditampilkan jika tidak ada film yang tersedia.
   static const String noMoviesAvailable = "No movies available";
 
-  /// Pesan yang ditampilkan jika film sudah ada di daftar watchlist.
-  static const String alreadyInWatchlist = "Already in Watchlist";
+  /// Removes a movie from the watchlist.
+  static const String removeFromWatchlist = "Remove from Watchlist";
+
+  /// Shown when a watchlist change fails.
+  static const String watchlistUpdateFailed = "Could not update your watchlist";
 
   /// Teks yang ditampilkan pada tombol untuk menambahkan film ke daftar favorit.
   static const String addToFavorites = "Add to Favorites";
 
-  /// Pesan yang ditampilkan jika film sudah ada di daftar favorit.
-  static const String alreadyInFavorites = "Already in Favorites";
+  /// Removes a movie from the favorites.
+  static const String removeFromFavorites = "Remove from Favorites";
+
+  /// Shown when a favorites change fails.
+  static const String favoritesUpdateFailed = "Could not update your favorites";
 
   /// Judul untuk tampilan profil pengguna.
   static const String profileTitle = "Profile";
