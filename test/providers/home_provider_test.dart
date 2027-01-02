@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_movie_app/providers/home_provider.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -85,6 +87,66 @@ void main() {
     expect(provider.hasError, isTrue);
     expect(provider.isLoading, isFalse);
   });
+
+  const loggedIn = <String, Object>{'session_id': 's', 'account_id': '1'};
+  const movies = {
+    'results': [
+      {'id': 3}
+    ]
+  };
+
+  /// A provider whose first request for [path] waits for [answer].
+  HomeProvider heldProvider(
+      String path, Completer<void> reached, Future<Object?> answer) {
+    return HomeProvider(apiService: fakeApi((p) {
+      if (p != path || reached.isCompleted) return movies;
+      reached.complete();
+      return answer;
+    }));
+  }
+
+  test('a late guest load does not disturb the load after login', () async {
+    SharedPreferences.setMockInitialValues({});
+    final reached = Completer<void>();
+    final answer = Completer<Object?>();
+    final provider = heldProvider('/movie/popular', reached, answer.future);
+
+    final guestLoad = provider.fetchAllMoviesAndLists();
+    await reached.future;
+    SharedPreferences.setMockInitialValues(loggedIn);
+    await provider.fetchAllMoviesAndLists();
+    answer.complete(movies);
+    await guestLoad;
+
+    expect(provider.hasError, isFalse);
+    expect(provider.isLoading, isFalse);
+    expect(provider.hasSession, isTrue);
+    expect(provider.favoriteMovies, isNotEmpty);
+    expect(provider.watchlistMovies, isNotEmpty);
+  });
+
+  for (final (outcome, body) in [('succeeds', movies), ('fails', null)]) {
+    test('a late logged-in load that $outcome does not disturb a guest',
+        () async {
+      final reached = Completer<void>();
+      final answer = Completer<Object?>();
+      final provider =
+          heldProvider('/account/1/favorite/movies', reached, answer.future);
+
+      final oldLoad = provider.fetchAllMoviesAndLists();
+      await reached.future;
+      SharedPreferences.setMockInitialValues({});
+      await provider.fetchAllMoviesAndLists();
+      answer.complete(body);
+      await oldLoad;
+
+      expect(provider.hasError, isFalse);
+      expect(provider.isLoading, isFalse);
+      expect(provider.hasSession, isFalse);
+      expect(provider.favoriteMovies, isEmpty);
+      expect(provider.watchlistMovies, isEmpty);
+    });
+  }
 
   final additions = {
     'addToFavorite': (
