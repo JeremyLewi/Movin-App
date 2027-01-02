@@ -20,6 +20,7 @@ class HomeProvider with ChangeNotifier {
   List<dynamic> _watchlistMovies = [];
   bool _isLoading = false;
   bool _hasError = false;
+  bool _hasSession = false;
 
   /// Mendapatkan daftar film yang sedang tayang.
   ///
@@ -46,6 +47,9 @@ class HomeProvider with ChangeNotifier {
   /// Mengembalikan nilai boolean yang menunjukkan apakah data sedang dimuat.
   bool get isLoading => _isLoading;
 
+  /// Whether the last [fetchAllMoviesAndLists] ran with a saved login.
+  bool get hasSession => _hasSession;
+
   /// Whether the last [fetchAllMoviesAndLists] failed.
   bool get hasError => _hasError;
 
@@ -58,6 +62,12 @@ class HomeProvider with ChangeNotifier {
 
     final sessionId = prefs.getString('session_id');
     final accountId = prefs.getString('account_id');
+    _hasSession = sessionId != null && accountId != null;
+    // Guests have no lists; this also drops those of an earlier login.
+    if (!_hasSession) {
+      _favoriteMovies = [];
+      _watchlistMovies = [];
+    }
     _isLoading = true;
     _hasError = false;
     notifyListeners();
@@ -65,10 +75,12 @@ class HomeProvider with ChangeNotifier {
     try {
       final nowPlayingResponse = await _apiService.fetchNowPlaying();
       final popularResponse = await _apiService.fetchPopularMovies();
-      final favoriteMoviesResponse =
-          await _apiService.fetchFavoriteMovies(accountId!, sessionId!);
-      final watchlistMoviesResponse =
-          await _apiService.fetchWatchlistMovies(accountId, sessionId);
+      final favoriteMoviesResponse = _hasSession
+          ? await _apiService.fetchFavoriteMovies(accountId!, sessionId!)
+          : <dynamic>[];
+      final watchlistMoviesResponse = _hasSession
+          ? await _apiService.fetchWatchlistMovies(accountId!, sessionId!)
+          : <dynamic>[];
 
       _nowPlayingMovies = nowPlayingResponse
           .map((json) => NowPlayingResult.fromMap(json))

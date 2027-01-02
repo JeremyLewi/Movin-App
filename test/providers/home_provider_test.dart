@@ -52,6 +52,40 @@ void main() {
     ]);
   });
 
+  test('a guest load sends no account request and clears old lists', () async {
+    final adapter = FakeAdapter((path) => {
+          'results': [
+            {'id': 3}
+          ]
+        });
+    final provider = HomeProvider(apiService: apiFor(adapter));
+    await provider.fetchAllMoviesAndLists();
+    expect(provider.hasSession, isTrue);
+    expect(provider.favoriteMovies, isNotEmpty);
+
+    SharedPreferences.setMockInitialValues({});
+    adapter.requests.clear();
+    await provider.fetchAllMoviesAndLists();
+
+    expect(adapter.requests.map((r) => r.path),
+        ['/movie/now_playing', '/movie/popular']);
+    expect(provider.hasSession, isFalse);
+    expect(provider.hasError, isFalse);
+    expect(provider.nowPlayingMovies, isNotEmpty);
+    expect(provider.favoriteMovies, isEmpty);
+    expect(provider.watchlistMovies, isEmpty);
+  });
+
+  test('a failed guest load sets hasError', () async {
+    SharedPreferences.setMockInitialValues({});
+    final provider = HomeProvider(apiService: fakeApi((_) => null));
+
+    await provider.fetchAllMoviesAndLists();
+
+    expect(provider.hasError, isTrue);
+    expect(provider.isLoading, isFalse);
+  });
+
   final additions = {
     'addToFavorite': (
       add: (HomeProvider p, int id) => p.addToFavorite(id),
