@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_movie_app/core/constants/app_routes.dart';
 import 'package:flutter_movie_app/core/constants/app_strings.dart';
 import 'package:flutter_movie_app/ui/widgets/movie_card.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,6 +26,7 @@ void main() {
           _ => {'status_code': 1},
         });
     await tester.pumpWidget(MaterialApp(
+      routes: {AppRoutes.login: (_) => const Scaffold(body: Text(loginMarker))},
       home: Scaffold(
         body: MovieCard(
           movieId: 7,
@@ -93,4 +95,44 @@ void main() {
       expect(find.text(add), findsNothing);
     });
   }
+
+  for (final item in [
+    AppStrings.addToFavorites,
+    AppStrings.addToWatchlist,
+  ]) {
+    testWidgets('a guest tapping "$item" is asked to log in', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final adapter = await pumpCard(tester);
+      await openMenu(tester);
+      await tester.tap(find.text(item));
+      await settle(tester);
+
+      expect(find.text(AppStrings.loginRequiredTitle), findsOneWidget);
+      expect(adapter.requests, isEmpty);
+
+      await tester.tap(find.text(AppStrings.notNow));
+      await settle(tester);
+      expect(find.text(AppStrings.loginRequiredTitle), findsNothing);
+
+      await openMenu(tester);
+      expect(find.text(item), findsOneWidget);
+    });
+  }
+
+  testWidgets('a guest can open login and come back', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await pumpCard(tester);
+    await openMenu(tester);
+    await tester.tap(find.text(AppStrings.addToFavorites));
+    await settle(tester);
+
+    await tester.tap(find.text(AppStrings.logIn));
+    await settle(tester);
+    expect(find.text(loginMarker), findsOneWidget);
+
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await settle(tester);
+    expect(find.text('Fight Club'), findsOneWidget);
+    expect(find.text(AppStrings.loginRequiredTitle), findsNothing);
+  });
 }

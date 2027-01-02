@@ -10,6 +10,7 @@ import 'package:flutter_movie_app/core/theme/text_style.dart';
 import 'package:flutter_movie_app/models/now_playing_model.dart';
 import 'package:flutter_movie_app/providers/home_provider.dart';
 import 'package:flutter_movie_app/ui/screens/detail_screen.dart';
+import 'package:flutter_movie_app/ui/widgets/login_prompt.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:provider/provider.dart';
 
@@ -182,7 +183,12 @@ class _MovieCarouselState extends State<MovieCarousel> {
                                             children: [
                                               // Tombol untuk menambahkan ke watchlist
                                               ElevatedButton(
-                                                onPressed: () {
+                                                onPressed: () async {
+                                                  if (!await ensureLoggedIn(
+                                                          context) ||
+                                                      !context.mounted) {
+                                                    return;
+                                                  }
                                                   isWatchlist
                                                       ? null
                                                       : movieProvider
@@ -276,7 +282,11 @@ class _MovieCarouselState extends State<MovieCarousel> {
                               ),
                               // Tombol favorit
                               IconButton(
-                                onPressed: () {
+                                onPressed: () async {
+                                  if (!await ensureLoggedIn(context) ||
+                                      !context.mounted) {
+                                    return;
+                                  }
                                   if (!isFavorite) {
                                     movieProvider.addToFavorite(movie.id!);
                                   }

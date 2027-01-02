@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_movie_app/core/constants/app_routes.dart';
 import 'package:flutter_movie_app/core/constants/app_strings.dart';
 import 'package:flutter_movie_app/providers/home_provider.dart';
 import 'package:flutter_movie_app/ui/widgets/movie_carousel.dart';
@@ -41,8 +42,12 @@ void main() {
 
     await tester.pumpWidget(ChangeNotifierProvider.value(
       value: provider,
-      child: const MaterialApp(
-        home: Scaffold(body: SizedBox(height: 550, child: MovieCarousel())),
+      child: MaterialApp(
+        routes: {
+          AppRoutes.login: (_) => const Scaffold(body: Text(loginMarker))
+        },
+        home:
+            const Scaffold(body: SizedBox(height: 550, child: MovieCarousel())),
       ),
     ));
     await tester.pump();
@@ -103,6 +108,53 @@ void main() {
     expect(adapter.requests.single.path, '/account/1/watchlist');
     expect(adapter.requests.single.data['media_id'], 550);
     expect(find.text(AppStrings.alreadyInWatchlist), findsOneWidget);
+    await remove(tester);
+  });
+
+  for (final overlay in [false, true]) {
+    final button = overlay ? 'watchlist button' : 'heart';
+
+    testWidgets('a guest tapping the $button is asked to log in',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final adapter = await pumpCarousel(tester);
+
+      if (overlay) {
+        await tester.tap(_poster.first);
+        await tester.pump();
+        await tester.tap(find.text(AppStrings.addToWatchlist));
+      } else {
+        await tester.tap(find.byIcon(Icons.favorite_border).first);
+      }
+      await settle(tester);
+
+      expect(find.text(AppStrings.loginRequiredTitle), findsOneWidget);
+      expect(adapter.requests, isEmpty);
+
+      await tester.tap(find.text(AppStrings.notNow));
+      await settle(tester);
+      expect(find.text(AppStrings.loginRequiredTitle), findsNothing);
+      expect(find.byIcon(Icons.favorite), findsNothing);
+      await remove(tester);
+    });
+  }
+
+  testWidgets('a guest can log in after the carousel has moved on',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await pumpCarousel(tester);
+    await tester.tap(find.byIcon(Icons.favorite_border).first);
+    await settle(tester);
+    await tester.pump(const Duration(seconds: 5));
+    await settle(tester);
+
+    await tester.tap(find.text(AppStrings.logIn));
+    await settle(tester);
+    expect(find.text(loginMarker), findsOneWidget);
+
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await settle(tester);
+    expect(find.text('Second'), findsOneWidget);
     await remove(tester);
   });
 
